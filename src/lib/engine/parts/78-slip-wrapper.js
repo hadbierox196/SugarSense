@@ -1,0 +1,9 @@
+/* Slip wrapper */
+let NAR='';
+function slipHTML(sec,reason,v,ts){let h=slipHTML0(sec,reason,v,ts);const x=S.x||{},bmi=x.ht&&x.wt?(x.wt/((x.ht/100)**2)).toFixed(1):'–';if(NAR)h=h.replace('</div>','</div><p><b>Summary</b> '+esc(NAR)+'</p>');
+let e='';if(sec.l&&(x.bps||x.egfr||x.cr||x.ldl))e+=`<p>${x.bps?'BP '+esc(x.bps)+'/'+esc(x.bpd||'–')+' · ':''}${x.egfr?'eGFR '+esc(x.egfr)+' · ':''}${x.cr?'Creatinine '+esc(x.cr)+' · ':''}${x.ldl?'LDL '+esc(x.ldl):''} ${x.labd?'('+esc(x.labd)+')':''}</p>`;
+if(sec.r)e+=`<h3 style="margin-top:12px">Risk factors</h3><p>${[x.sex,x.type,x.yrs&&x.yrs+' y since diagnosis','BMI '+bmi,'Smoking: '+(x.smoke||'–'),'Family history: '+(x.fam||'–'),x.comp&&'Complications: '+x.comp].filter(a=>a&&a!=='–').map(esc).join(' · ')}</p>`;
+return h.replace('<p class="lbl" style="margin-top:12px">Sources',e+'<p class="lbl" style="margin-top:12px">Sources')}
+function slipExtra(dr){$('#sln').onclick=async()=>{$('#slm').textContent='…';const r=await ai('Write a 4 to 6 sentence clinical-neutral summary using only facts in the data. Mark estimated or sensor values as such. Say not recorded for missing items. No diagnoses or treatment suggestions.',{slip:$('#slp').innerText.slice(0,3500)},'{"status","confidence","escalate","notes","summary":"string","questions_for_doctor":["string, up to 5"]}');
+if(r&&r.status==='ok'&&r.summary){NAR=String(r.summary);dr();$('#slm').textContent='✓'}else $('#slm').textContent='Summary unavailable. The slip is complete without it.'};
+$('#sld').onclick=async()=>{try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:'doctor-slip.html',data:'<!doctype html><meta charset="utf-8"><title>Doctor slip</title><body style="font:15px system-ui;max-width:640px;margin:20px auto;padding:0 12px">'+$('#slp').innerHTML+'</body>'});$('#slm').textContent='✓'}catch(e){$('#slm').textContent='Save not available here.'}}}

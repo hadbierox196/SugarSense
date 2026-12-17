@@ -1,0 +1,95 @@
+/**
+ * The engine was written against a tiny `claude.use('sample' | 'downloads')` API.
+ * This shim backs it with real browser/server behaviour:
+ *  - downloads -> Blob + <a download>
+ *  - sample    -> POST /api/ai   (server holds the Grok/xAI key)
+ *  - meal      -> POST /api/meal (Grok, strict JSON schema, pre-embedded dishes)
+ */
+const CONSENT_KEY = 'ss.ai.consent';
+
+function toDataUrl(b: Blob): Promise<string> {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(new Error('read failed'));
+    r.readAsDataURL(b);
+  });
+}
+
+class AiError extends Error {
+  code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+async function ensureConsent() {
+  if (localStorage.getItem(CONSENT_KEY) !== '1') {
+    const ok = window.confirm(
+      'This feature sends the details you entered (and any photo you choose) to an AI service to prepare an estimate. Continue?'
+    );
+    if (!ok) throw new AiError('not_granted');
+    localStorage.setItem(CONSENT_KEY, '1');
+  }
+}
+
+export function installClaudeShim() {
+  if (typeof window === 'undefined' || window.claude) return;
+  window.claude = {
+    use: async (name: string) => {
+      if (name === 'downloads') {
+        return {
+          save: async ({ filename, data }: { filename: string; data: string | Blob }) => {
+            const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+          },
+        };
+      }
+      if (name === 'sample') {
+        return {
+          limits: async () => ({ images: true }),
+          json: async (prompt: string, opts?: { images?: Blob[] }) => {
+            await ensureConsent();
+            const images = opts?.images ? await Promise.all(opts.images.map(toDataUrl)) : [];
+            const res = await fetch('/api/ai', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt, images }),
+            });
+            if (res.status === 503) throw new AiError('not_granted');
+            if (res.status === 429) throw new AiError('rate_limited');
+            if (!res.ok) throw new AiError('failed');
+            const j = await res.json();
+            return j.json;
+          },
+        };
+      }
+      if (name === 'meal') {
+        return {
+          estimate: async (payload: Record<string, unknown>) => {
+            await ensureConsent();
+            const res = await fetch('/api/meal', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            if (res.status === 503) throw new AiError('not_configured');
+            if (res.status === 429) throw new AiError('rate_limited');
+            if (!res.ok) throw new AiError('failed');
+            const j = await res.json();
+            return j.json;
+          },
+        };
+      }
+      return null;
+    },
+  };
+}

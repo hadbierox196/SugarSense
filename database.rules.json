@@ -1,0 +1,125 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "owners": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "shares": {
+      "$token": {
+        ".read": "auth != null",
+        ".write": "auth != null && $token.matches(/^[A-Za-z0-9_-]{22,64}$/) && (!data.exists() || data.child('owner').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['owner','label','patient','scope','rules','active','createdAt']) && newData.child('owner').val() === auth.uid",
+        "owner": {
+          ".validate": "newData.isString()"
+        },
+        "label": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "patient": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "scope": {
+          "$k": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "rules": {
+          "$k": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "active": {
+          ".validate": "newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "snapshots": {
+      "$token": {
+        ".read": "auth != null && ((root.child('shares').child($token).child('owner').val() === auth.uid) || (root.child('shares').child($token).child('active').val() === true && (!root.child('shares').child($token).child('expiresAt').exists() || root.child('shares').child($token).child('expiresAt').val() > now)))",
+        ".write": "auth != null && root.child('shares').child($token).child('owner').val() === auth.uid",
+        ".validate": "newData.hasChildren(['updatedAt','tz','unit'])"
+      }
+    },
+    "alerts": {
+      "$token": {
+        ".read": "auth != null && ((root.child('shares').child($token).child('owner').val() === auth.uid) || (root.child('shares').child($token).child('active').val() === true && (!root.child('shares').child($token).child('expiresAt').exists() || root.child('shares').child($token).child('expiresAt').val() > now)))",
+        ".write": "auth != null && root.child('shares').child($token).child('owner').val() === auth.uid",
+        "$alertId": {
+          ".validate": "newData.hasChildren(['kind','level','title','body','t'])",
+          "kind": {
+            ".validate": "newData.isString()"
+          },
+          "level": {
+            ".validate": "newData.val() === 'urgent' || newData.val() === 'attention'"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 140"
+          },
+          "body": {
+            ".validate": "newData.isString() && newData.val().length <= 400"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "ack": {
+            ".write": "auth != null && (root.child('shares').child($token).child('active').val() === true && (!root.child('shares').child($token).child('expiresAt').exists() || root.child('shares').child($token).child('expiresAt').val() > now))",
+            ".validate": "newData.isBoolean()"
+          },
+          "ackBy": {
+            ".write": "auth != null && (root.child('shares').child($token).child('active').val() === true && (!root.child('shares').child($token).child('expiresAt').exists() || root.child('shares').child($token).child('expiresAt').val() > now))",
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "ackAt": {
+            ".write": "auth != null && (root.child('shares').child($token).child('active').val() === true && (!root.child('shares').child($token).child('expiresAt').exists() || root.child('shares').child($token).child('expiresAt').val() > now))",
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "viewers": {
+      "$token": {
+        ".read": "auth != null && root.child('shares').child($token).child('owner').val() === auth.uid",
+        ".write": "auth != null && root.child('shares').child($token).child('owner').val() === auth.uid",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('shares').child($token).child('active').val() === true && (!root.child('shares').child($token).child('expiresAt').exists() || root.child('shares').child($token).child('expiresAt').val() > now)))",
+          ".validate": "newData.hasChildren(['name','joinedAt','lastSeen'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "joinedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "lastSeen": {
+            ".validate": "newData.isNumber()"
+          },
+          "fcm": {
+            ".validate": "newData.isString() && newData.val().length < 400"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}
