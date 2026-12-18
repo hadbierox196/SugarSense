@@ -80,6 +80,7 @@ export function installClaudeShim() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload),
+              signal: AbortSignal.timeout(55_000),
             });
             if (res.status === 503) throw new AiError('not_configured');
             if (res.status === 429) throw new AiError('rate_limited');

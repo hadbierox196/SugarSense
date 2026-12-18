@@ -1,7 +1,16 @@
+/* Loading screen for the AI meal check: spinner, creeping progress bar, rotating steps, cancel. Stops itself when the sheet changes. */
+function mealLoading(n){const steps=['Reading what you ate…','Working out the portion…','Estimating carbs and calories…','Checking protein, fat and fibre…','Looking for lighter swaps…','Almost there…'],t0=Date.now();
+open(`<h2>${esc(n)}</h2><div class="ml" id="ml" role="status" aria-live="polite" aria-busy="true"><div class="ml-ring" aria-hidden="true"></div><div class="ml-msg" id="mlm">${steps[0]}</div><div class="ml-bar" aria-hidden="true"><i id="mlb"></i></div><div class="ml-sub" id="mls">AI is checking this meal. This can take a few seconds.</div><button class="ml-x" id="mlx">Cancel</button></div>${skelFact()}`);
+$('#mlx').onclick=()=>close();
+const iv=setInterval(()=>{if(!$('#ml'))return clearInterval(iv);const s=(Date.now()-t0)/1000;
+$('#mlb').style.width=Math.round(4+90*(1-Math.exp(-s/14)))+'%';
+const i=Math.min(steps.length-1,Math.floor(s/4));if($('#mlm').textContent!==steps[i])$('#mlm').textContent=steps[i];
+$('#mls').textContent=s>20?'Still working. The AI is busy, thanks for waiting.':s>10?'Taking a little longer than usual…':'AI is checking this meal. This can take a few seconds.'},400)}
 /* Meals with AI */
 /* Any food the person types: Grok estimates it, then it is shown with the same card as a built-in dish. */
-async function aiMeal(n,note){open(`<h2>${esc(n)}</h2><div class="skel-wrap" role="status" aria-busy="true" aria-label="Checking with AI"><i class="skel" style="height:22px;width:60%"></i><i class="skel" style="height:64px"></i><i class="skel" style="height:14px;width:85%"></i><i class="skel" style="height:14px;width:70%"></i></div>${skelFact()}`);
+async function aiMeal(n,note){mealLoading(n);
 let r=null;try{const mm=await claude.use('meal');if(mm)r=await mm.estimate({freeText:true,dish:n,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit()})}catch(e){r=null}
+if(!$('#ml'))return;
 if(!r){toast('AI is unavailable right now. Enter the carbs yourself.');return result(n,note,1)}
 if(r.status!=='ok'||!r.carbs_g||!r.calories){const q=r.notes||'I could not tell what this is. Try describing it a little more.';
 open(`<h2>${esc(n)}</h2><div class="card"><div class="lbl">✦ AI</div><p style="margin:8px 0 0">${esc(q)}</p></div><button class="btn full" id="ma" style="margin-top:12px">Try again</button><button class="btn full" id="mb" style="margin-top:8px;background:none;color:inherit;border:1px solid var(--bd)">Enter carbs myself</button>`);
@@ -18,10 +27,11 @@ $('#aax').onclick=async()=>{$('#aax').textContent='…';const r=await ai('Sugges
 if(r&&r.status==='ok'&&Array.isArray(r.alternatives)&&r.alternatives.length){C[key]=r.alternatives.slice(0,3);save();paint(C[key])}else $('#aax').textContent='Unavailable'}}
 
 /* Pre-embedded dish + Grok: structured, schema-validated estimate. Any failure falls back to the local table. */
-async function grokMeal(n,note,R){open(`<h2>${esc(n)}</h2><div class="skel-wrap" role="status" aria-busy="true" aria-label="Checking with AI"><i class="skel" style="height:22px;width:60%"></i><i class="skel" style="height:64px"></i><i class="skel" style="height:14px;width:85%"></i><i class="skel" style="height:14px;width:70%"></i></div>${skelFact()}`);
+async function grokMeal(n,note,R){mealLoading(n);
 let r=null;try{const mm=await claude.use('meal');if(mm){const D=DISH[n],N=NUT[n]||[0,0,0,0,0];
 r=await mm.estimate({dish:n,category:D.g,normalPortion:D.u,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit(),
 reference:{carbs_g:D.c,calories:D.k,protein_g:N[0],fat_g:N[1],fibre_g:N[2],sugar_g:N[3],sodium_mg:N[4],glycemic_impact:D.gi}})}}catch(e){r=null}
+if(!$('#ml'))return;
 if(!(r&&r.status==='ok'&&r.carbs_g&&r.calories))return result2(n,R);
 const rd=Math.round,mid=o=>o?rd((o.min+o.max)/2):0;
 R=Object.assign({},R,{c:[rd(r.carbs_g.min),rd(r.carbs_g.max)],k:[rd(r.calories.min),rd(r.calories.max)],gi:({low:'Low',medium:'Medium',high:'High'})[r.glycemic_impact]||R.gi,

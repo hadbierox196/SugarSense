@@ -305,3 +305,14 @@ nav a:not([aria-current]), nav button:not([aria-current]) { color: color-mix(in 
   .splash-logo, .splash-bar i, .splash-fact { animation: none !important; }
   .splash { transition-duration: 1ms !important; }
 }
+
+/* AI meal loading */
+.ml { display: grid; gap: 14px; padding: 6px 0 2px; text-align: center; justify-items: center; }
+.ml-ring { width: 46px; height: 46px; border-radius: 50%; border: 4px solid var(--bd); border-top-color: var(--sec); animation: mlSpin .9s linear infinite; }
+@keyframes mlSpin { to { transform: rotate(360deg); } }
+.ml-msg { font-weight: 600; min-height: 1.4em; animation: factIn .35s both; }
+.ml-bar { width: 100%; height: 8px; border-radius: 9px; background: var(--bd); overflow: hidden; }
+.ml-bar > i { display: block; height: 100%; width: 4%; border-radius: 9px; background: var(--sec); transition: width .5s ease-out; }
+.ml-sub { font-size: .8rem; opacity: .75; min-height: 1.2em; }
+.ml-x { background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 12px; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .ml-ring { animation: none; border-top-color: var(--bd); } .ml-bar > i { transition: none; } }
