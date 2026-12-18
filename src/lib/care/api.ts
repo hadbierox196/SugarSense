@@ -69,7 +69,9 @@ export function unfollowLocal(token: string) {
 
 /** Accepts a full link or a bare token and returns the token (or null). */
 export function parseToken(input: string): string | null {
-  const m = input.trim().match(/(?:\/care\/)?([A-Za-z0-9_-]{22,64})\/?(?:[?#].*)?$/);
+  const v = String(input || '').trim();
+  // A link anywhere in the text (e.g. a whole WhatsApp message), or the bare code on its own.
+  const m = v.match(/\/care\/([A-Za-z0-9_-]{22,64})(?![A-Za-z0-9_-])/) || v.match(/^([A-Za-z0-9_-]{22,64})$/);
   return m ? m[1] : null;
 }
 
@@ -184,8 +186,7 @@ export async function syncNow(force = false) {
     again = true;
     return;
   }
-  const S = readState();
-  if (!S) return;
+  const S = readState() ?? {}; // a brand-new user still gets a (blank) summary, so family don't wait forever
   syncing = true;
   try {
     await ensureUser();

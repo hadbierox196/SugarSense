@@ -64,7 +64,7 @@ export default function CheckClient() {
       } catch (e) {
         const code = String((e as { code?: unknown })?.code ?? '');
         const msg = e instanceof Error ? e.message : String(e);
-        set1(i, { status: 'fail', detail: `${explainCareError(e, 'complete this step')}\n\nRaw error: ${code ? code + ' · ' : ''}${msg}` });
+        set1(i, { status: 'fail', detail: `${explainCareError(e, 'step')}\n\nRaw error: ${code ? code + ' · ' : ''}${msg}` });
         failed = NAMES[i];
       }
     };
@@ -130,6 +130,7 @@ export default function CheckClient() {
       const r = await direct(`${base}/shares/connection-check.json?auth=${encodeURIComponent(idToken)}`);
       const body = (await r.text().catch(() => '')).slice(0, 200);
       if (r.status === 401 || r.status === 403) throw new Error(`Permission denied. The database is reachable but its rules are not published (default rules lock everything). Run: firebase deploy --only database  — or paste database.rules.json into Firebase console → Realtime Database → Rules → Publish.\n\nServer said: ${body}`);
+      if (r.status === 423 || /deactivated|disabled/i.test(body)) throw new Error(`This Firebase database has been DEACTIVATED, so nothing can be saved to it.\n\nFix: Firebase console → Build → Realtime Database. If it offers to reactivate or shows why it was disabled (billing, quota or a policy notice), resolve that. If you can't reactivate it, create a new project/database, copy its web-app keys and database URL into Vercel's NEXT_PUBLIC_FIREBASE_* variables, publish database.rules.json, enable Anonymous sign-in, and redeploy.\n\nServer said: ${body}`);
       if (r.status === 404) throw new Error(`Database not found at ${base}. Create it in Firebase console → Realtime Database → Create database, and copy the exact URL shown at the top into NEXT_PUBLIC_FIREBASE_DATABASE_URL.\n\nServer said: ${body}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}. ${body}`);
       return 'Database found at that address, and the published rules let signed-in users in.';

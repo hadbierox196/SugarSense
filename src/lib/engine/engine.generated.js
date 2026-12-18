@@ -109,9 +109,12 @@ ${row('id="rst"','<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>','Reset all dat
 <p class="st-note" id="re" role="alert"></p>
 <p class="st-note">Your records are stored in this browser. Sharing a link sends a summary online to anyone who has it. Targets follow common ADA ranges; your doctor’s targets come first.</p>`}
 function recordSheet(){let seen=[];try{seen=JSON.parse(localStorage.getItem('ss.care.following')||'[]')}catch(e){}
-open(`<h2>View record</h2><label for="vl">Paste the link you were sent</label><input id="vl" type="url" autocomplete="off" placeholder="https://…/care/…"><div class="err" id="ve" role="alert"></div><button class="btn full" id="vgo">View record</button>${seen.length?`<h3 class="st-g">Opened before</h3><div class="st-list">${seen.slice(0,4).map(f=>`<button type="button" class="st-row" data-rec="${esc(f.token)}"><span class="st-tx"><b>${esc(f.patient||'Shared record')}</b></span></button>`).join('')}</div>`:''}`);
-const go=t=>{close();window.__ssNav&&window.__ssNav('/care/'+t)};
-const submit=()=>{const m=$('#vl').value.trim().match(/(?:\/care\/)?([A-Za-z0-9_-]{22,64})\/?(?:[?#].*)?$/);if(!m){$('#ve').textContent='That doesn’t look like a Sugar Sense link. Copy the whole link and paste it here.';return}go(m[1])};
+open(`<h2>View record</h2><label for="vl">Paste the link you were sent</label><input id="vl" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="https://…/care/…"><div class="err" id="ve" role="alert"></div><button class="btn full" id="vgo">View record</button>${seen.length?`<h3 class="st-g">Opened before</h3><div class="st-list">${seen.slice(0,4).map(f=>`<button type="button" class="st-row" data-rec="${esc(f.token)}"><span class="st-tx"><b>${esc(f.patient||'Shared record')}</b></span></button>`).join('')}</div>`:''}`);
+const go=t=>{close();toast('Opening record…');window.__ssNav?window.__ssNav('/care/'+t):location.assign('/care/'+t)};
+/* Finds the code in whatever was pasted: a bare link, a whole WhatsApp message, a link with a trailing full stop, or just the code. */
+const tokenOf=v=>{v=String(v||'').trim();let m=v.match(/\/care\/([A-Za-z0-9_-]{22,64})(?![A-Za-z0-9_-])/);if(m)return m[1];m=v.match(/^([A-Za-z0-9_-]{22,64})$/);return m?m[1]:null};
+const submit=()=>{const t=tokenOf($('#vl').value);if(!t){$('#ve').textContent='That doesn’t look like a Sugar Sense link. Copy the whole link and paste it here.';return}go(t)};
+$('#vl').oninput=()=>{$('#ve').textContent=''};
 $('#vgo').onclick=submit;$('#vl').onkeydown=e=>{if(e.key==='Enter')submit()};
 document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>go(b.dataset.rec))}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-view-rec],[data-medrem]');if(!t)return;t.hasAttribute('data-medrem')?medRemindSheet():recordSheet()});
