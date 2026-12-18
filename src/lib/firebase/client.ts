@@ -10,6 +10,9 @@ let userPromise: Promise<User> | null = null;
 /** Lazily creates the Firebase app (browser only). */
 export function fb(): Fb {
   if (!cached) {
+    if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.databaseURL || !firebaseConfig.appId) {
+      throw new Error('Firebase is not configured. Set the NEXT_PUBLIC_FIREBASE_* env vars and redeploy.');
+    }
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     cached = { app, auth: getAuth(app), db: getDatabase(app) };
   }
@@ -23,8 +26,8 @@ export function fb(): Fb {
  */
 export function ensureUser(): Promise<User> {
   if (!userPromise) {
-    const { auth } = fb();
     userPromise = new Promise<User>((resolve, reject) => {
+      const { auth } = fb(); // inside the promise, so a missing config rejects instead of throwing
       const off = onAuthStateChanged(auth, (u) => {
         if (u) {
           off();

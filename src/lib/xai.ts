@@ -41,7 +41,7 @@ function parseJson(text: string): unknown | null {
 async function post(body: Record<string, unknown>) {
   return fetch(`${BASE}/chat/completions`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.XAI_API_KEY}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${process.env.XAI_API_KEY?.trim()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(45_000),
   });
@@ -91,9 +91,11 @@ export async function grokJson(opts: {
     let r: Response;
     try {
       r = await post(attempts[i]);
-    } catch {
+    } catch (e) {
+      console.error('[xai] request failed:', e);
       return { ok: false, error: 'upstream' };
     }
+    if (!r.ok) console.error('[xai]', r.status, MODEL(), (await r.text().catch(() => '')).slice(0, 500));
     if (r.status === 429) return { ok: false, error: 'rate_limited' };
     if (!r.ok) {
       if ((r.status === 400 || r.status === 422) && i < attempts.length - 1) continue; // schema not accepted: retry plain

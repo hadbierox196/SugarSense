@@ -1,5 +1,5 @@
 /* Firebase background messaging service worker.
- * The browser configuration is loaded from a same-origin API route.
+ * Loads browser-safe Firebase settings from the same-origin API route.
  */
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');

@@ -152,11 +152,10 @@ p, li, .cc-meta, .cc-mut, .note { text-wrap: pretty; }
 
 /* ---- 8. Motion ------------------------------------------------------------ */
 /* 8a. Stagger + arc: x and y use different easings so items travel on a curve. */
-@keyframes arcY { from { opacity: 0; transform: translateY(18px); } }
-@keyframes arcX { from { translate: -14px 0; } }
+@keyframes rise { from { opacity: 0.55; transform: translateY(12px); } }
 .stag {
-  animation: arcY 560ms var(--ease-out) both, arcX 560ms var(--ease-in) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
+  animation: rise 420ms var(--ease-out) backwards; /* gentle: starts half-visible so it layers with the screen fade */
+  animation-delay: calc(var(--i, 0) * 30ms);
 }
 .card { animation: none; } /* the old per-nth-child delays are replaced by .stag */
 
@@ -218,11 +217,11 @@ img[data-blur].loaded, .blur-up.loaded { filter: none; transform: none; }
 main#app { view-transition-name: page; }
 nav { view-transition-name: nav; }
 ::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: var(--ease-io); }
-::view-transition-old(page) { animation: vtOut 220ms var(--ease-in) both; }
-::view-transition-new(page) { animation: vtIn 360ms var(--ease-out) both; }
+::view-transition-old(page) { animation: vtOut 300ms var(--ease-io) both; }
+::view-transition-new(page) { animation: vtIn 360ms var(--ease-io) both; mix-blend-mode: normal; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-@keyframes vtOut { to { opacity: 0; transform: translateY(8px) scale(0.99); filter: blur(3px); } }
-@keyframes vtIn { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } }
+@keyframes vtOut { to { opacity: 0; transform: translateY(8px); } }
+@keyframes vtIn { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---- 9. Command menu ------------------------------------------------------ */
 #cmdk { position: fixed; inset: 0; z-index: 80; display: none; }
@@ -291,21 +290,16 @@ nav a:not([aria-current]), nav button:not([aria-current]) { color: color-mix(in 
 }
 .splash-fact:empty { visibility: hidden; }
 .splash-fact b { display: block; color: var(--head); font: 700 1.05rem "Barlow Condensed", sans-serif; letter-spacing: 0.02em; margin-bottom: 4px; }
-@keyframes factIn { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+@keyframes factIn { from { opacity: 0; transform: translateY(8px); } }
 
 /* Fact line under AI skeleton loaders */
 .fact { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bd); color: var(--sec); font-size: 0.85rem; text-wrap: pretty; }
 .fact b { color: var(--head); }
 
-/* ---- 13. Swipe between screens: direction-aware page transition ---------- */
-html[data-dir="next"]::view-transition-old(page) { animation: vtOutL 260ms var(--ease-in) both; }
-html[data-dir="next"]::view-transition-new(page) { animation: vtInR 380ms var(--ease-out) both; }
-html[data-dir="prev"]::view-transition-old(page) { animation: vtOutR 260ms var(--ease-in) both; }
-html[data-dir="prev"]::view-transition-new(page) { animation: vtInL 380ms var(--ease-out) both; }
-@keyframes vtOutL { to { opacity: 0; transform: translateX(-28%); } }
-@keyframes vtInR { from { opacity: 0; transform: translateX(28%); } }
-@keyframes vtOutR { to { opacity: 0; transform: translateX(28%); } }
-@keyframes vtInL { from { opacity: 0; transform: translateX(-28%); } }
+/* ---- 13. Swipe between screens / swipe away toasts ----------------------- */
+.swipe-ghost { position: fixed; z-index: 4; pointer-events: none; margin: 0; overflow: hidden; will-change: transform, opacity; }
+.toast { touch-action: pan-y; cursor: grab; }
+.toast.dragging { cursor: grabbing; animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .splash-logo, .splash-bar i, .splash-fact { animation: none !important; }

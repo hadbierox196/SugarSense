@@ -3,6 +3,7 @@ import { clientIp, grokJson, limited, RULES } from '@/lib/xai';
 import { cleanMealInput, MEAL_SCHEMA, sanitizeMeal } from '@/lib/mealSchema';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   if (!process.env.XAI_API_KEY) return NextResponse.json({ error: 'not_configured' }, { status: 503 });

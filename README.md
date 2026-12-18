@@ -31,7 +31,7 @@ src/
     tests/page.tsx        Tests tab       (/tests)
     analytics/page.tsx    Analytics tab   (/analytics)
     profile/page.tsx      Profile tab     (/profile)
-    api/ai/route.ts       server-side OpenRouter proxy (key never reaches the browser)
+    api/ai/route.ts       server-side Grok (xAI) proxy (key never reaches the browser)
     manifest.ts           PWA manifest
     globals.css           design system + all screen styles
   components/
@@ -88,6 +88,7 @@ medicines, meals and sugar (whatever the patient allows), and are alerted when s
   `src/components/care/*` (screens), routes `/care` (patient) and `/care/[token]` (family).
   Preview the family screen without Firebase: `/care/demo?state=ok|attention|urgent|waiting|paused|stopped`.
 - Data stays local; only a scoped summary is written to Realtime Database under a 144-bit random token.
+- Firebase config comes only from `NEXT_PUBLIC_FIREBASE_*` env vars (see `.env.example`).
 - **One-time Firebase setup**
   1. Authentication → Sign-in method → enable **Anonymous**.
   2. Realtime Database → Rules → paste `database.rules.json` (or `firebase deploy --only database`).

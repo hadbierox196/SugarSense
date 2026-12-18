@@ -71,6 +71,12 @@ export default function CareHub() {
     };
   }, []);
 
+  useEffect(() => {
+    const off = () => setMsg('');
+    window.addEventListener('ss:toast-dismiss', off);
+    return () => window.removeEventListener('ss:toast-dismiss', off);
+  }, []);
+
   const flash = (t: string) => {
     setMsg(t);
     setTimeout(() => setMsg(''), 3000);

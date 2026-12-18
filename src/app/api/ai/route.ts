@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { BLOCK, clientIp, grokJson, limited } from '@/lib/xai';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 // Generic AI endpoint used by the engine (swaps, foot/urine photo reading, analytics insights, slip summary). Backed by Grok (xAI).
 export async function POST(req: Request) {

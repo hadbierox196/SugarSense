@@ -54,25 +54,39 @@ export function installPolish(): () => void {
     if (!parent || reduced()) return;
     let i = 0;
     for (const el of Array.from(parent.children)) {
-      if (!(el instanceof HTMLElement) || el.id === 'ill') continue;
-      el.classList.remove('stag');
-      void el.offsetWidth; // restart the animation
-      el.style.setProperty('--i', String(Math.min(i++, 9)));
+      if (!(el instanceof HTMLElement) || el.id === 'ill' || el.classList.contains('stag')) continue;
+      if (i >= 8) break; // later items just appear; long cascades feel slow
+      el.style.setProperty('--i', String(i++));
       el.classList.add('stag');
+      el.addEventListener('animationend', () => el.classList.remove('stag'), { once: true }); // drop the compositor layer
     }
   };
 
   /* ---------- Icon weight follows text weight + blur on icon swap ---------- */
+  const idle = (f: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 120));
   const syncWeight = (root: ParentNode) => {
-    root.querySelectorAll<SVGElement>(ICON).forEach((svg) => {
+    const icons = Array.from(root.querySelectorAll<SVGElement>(ICON));
+    if (root instanceof SVGElement && root.matches(ICON)) icons.push(root);
+    const seen = new Map<Element, number>();
+    const writes: Array<[SVGElement, number]> = [];
+    for (const svg of icons) { // all reads first, then all writes: no layout thrash
       const p = svg.parentElement;
-      if (!p) return;
-      const w = parseInt(getComputedStyle(p).fontWeight, 10);
-      if (w) svg.style.setProperty('--w', String(w));
-    });
+      if (!p) continue;
+      if (!seen.has(p)) seen.set(p, parseInt(getComputedStyle(p).fontWeight, 10));
+      const w = seen.get(p)!;
+      if (w) writes.push([svg, w]);
+    }
+    for (const [svg, w] of writes) svg.style.setProperty('--w', String(w));
+  };
+  const queue = new Set<Element>();
+  let queued = false;
+  const queueWeight = (el: Element) => {
+    queue.add(el);
+    if (queued) return;
+    queued = true;
+    idle(() => { queued = false; const q = Array.from(queue); queue.clear(); q.forEach((n) => n.isConnected && syncWeight(n)); });
   };
 
-  let raf = 0;
   const mo = new MutationObserver((records) => {
     for (const r of records) {
       // an icon replaced inside a button that stayed in place -> blur it in
@@ -85,15 +99,12 @@ export function installPolish(): () => void {
         }
       }
     }
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => {
-      syncWeight(document.body);
-      if (location.pathname !== lastPath && $('#app')?.children.length) {
-        lastPath = location.pathname;
-        stagger($('#app'));
-        stagger($('.cc'));
-      }
-    });
+    for (const r of records) r.addedNodes.forEach((n) => { if (n instanceof Element) queueWeight(n); });
+    if (location.pathname !== lastPath && $('#app')?.children.length) { // runs before the next paint, so no flash of unstyled content
+      lastPath = location.pathname;
+      stagger($('#app'));
+      stagger($('.cc'));
+    }
   });
   mo.observe(document.body, { childList: true, subtree: true });
   off.push(() => mo.disconnect());
@@ -105,7 +116,7 @@ export function installPolish(): () => void {
     !!document.querySelector('#sheet.on, #cb.on, #tfs.on, #cmdk, #tour, .splash');
   const scrollsX = (el: Element | null) => {
     for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
-      if (n.matches('input, textarea, select, canvas, [data-noswipe], .slides, #ch')) return true;
+      if (n.matches('input, textarea, select, canvas, [data-noswipe], .slides, #ch, .toast')) return true;
       const o = getComputedStyle(n).overflowX;
       if ((o === 'auto' || o === 'scroll') && n.scrollWidth > n.clientWidth + 1) return true;
     }
@@ -116,9 +127,45 @@ export function installPolish(): () => void {
   const springBack = () => {
     const a = appEl();
     if (!a) return;
-    a.style.transition = 'transform 480ms cubic-bezier(.34,1.56,.64,1)';
-    a.style.transform = '';
+    a.style.transition = 'transform 480ms cubic-bezier(.34,1.56,.64,1), opacity 300ms ease';
+    a.style.transform = ''; a.style.opacity = '';
     setTimeout(() => { a.style.transition = ''; }, 500);
+  };
+  /** Blend: a frozen copy of the old screen slides + fades out while the new one slides + fades in, at the same time. */
+  const blendTo = (href: string, dir: 1 | -1, fromX: number) => {
+    const a = appEl();
+    const EASE = 'cubic-bezier(.65,0,.35,1)';
+    document.documentElement.dataset.swipe = '1'; // tells the engine not to start its own view transition
+    const done = () => { delete document.documentElement.dataset.swipe; };
+    if (!a || reduced()) { (window as any).__ssNav?.(href); setTimeout(done, 100); return; }
+    const r = a.getBoundingClientRect();
+    const ghost = a.cloneNode(true) as HTMLElement;
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    ghost.setAttribute('aria-hidden', 'true'); ghost.setAttribute('inert', '');
+    ghost.classList.add('swipe-ghost');
+    Object.assign(ghost.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: Math.max(0, Math.min(r.height, innerHeight - r.top)) + 'px', transition: 'none', transform: `translateX(${fromX}px)`, opacity: String(1 - Math.min(Math.abs(fromX) / 300, 0.4)) });
+    document.body.appendChild(ghost);
+    // hide the real container until the next screen has been drawn into it
+    a.style.transition = 'none'; a.style.transform = ''; a.style.opacity = '0';
+    ghost.animate(
+      [{ transform: `translateX(${fromX}px)`, opacity: ghost.style.opacity }, { transform: `translateX(${-dir * 36}px)`, opacity: 0 }],
+      { duration: 340, easing: EASE, fill: 'forwards' }
+    ).finished.then(() => ghost.remove(), () => ghost.remove());
+    let shown = false;
+    const showNew = () => {
+      if (shown) return; shown = true; ro.disconnect(); clearTimeout(fb);
+      a.style.opacity = '';
+      a.animate(
+        [{ transform: `translateX(${dir * 36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 380, easing: EASE }
+      );
+      setTimeout(done, 400);
+    };
+    const ro = new MutationObserver(() => requestAnimationFrame(showNew)); // engine has drawn the new screen
+    ro.observe(a, { childList: true });
+    const fb = window.setTimeout(showNew, 700); // never leave the page hidden
+    (window as any).__ssNav?.(href);
   };
   on('touchstart', (e) => {
     sw = null;
@@ -141,7 +188,9 @@ export function installPolish(): () => void {
     if (a && !reduced()) {
       a.style.transition = 'none';
       // follow the finger a little; at the first/last screen it stretches like rubber and pulls back
-      a.style.transform = `translateX(${has ? dx * 0.3 : (dx < 0 ? -1 : 1) * rubberX(Math.abs(dx))}px)`;
+      const x = has ? dx * 0.3 : (dx < 0 ? -1 : 1) * rubberX(Math.abs(dx));
+      a.style.transform = `translateX(${x}px)`;
+      a.style.opacity = has ? String(1 - Math.min(Math.abs(dx) / 300, 0.4)) : '';
     }
   }, { passive: true });
   const rubberX = (d: number) => (1 - 1 / ((d * 0.5) / 120 + 1)) * 120;
@@ -153,14 +202,54 @@ export function installPolish(): () => void {
     const t = e.changedTouches[0], dx = t.clientX - s.x, v = Math.abs(dx) / Math.max(1, performance.now() - s.t);
     const i = TABS.indexOf(location.pathname), j = i + (dx < 0 ? 1 : -1);
     if (i >= 0 && TABS[j] && (Math.abs(dx) > 70 || v > 0.5)) {
-      if (a) { a.style.transition = 'none'; a.style.transform = ''; }
-      document.documentElement.dataset.dir = dx < 0 ? 'next' : 'prev';
-      (window as any).__ssNav?.(TABS[j]);
-      setTimeout(() => { delete document.documentElement.dataset.dir; }, 800);
+      blendTo(TABS[j], dx < 0 ? 1 : -1, dx * 0.3);
     } else springBack();
   };
   on('touchend', endSwipe, { passive: true });
   on('touchcancel', () => { if (sw?.live) springBack(); sw = null; }, { passive: true });
+
+  /* ---------- Swipe a toast sideways to dismiss it ---------- */
+  let tp: { el: HTMLElement; x0: number; last: number; t: number; v: number; id: number; live: boolean } | null = null;
+  on('pointerdown', (e) => {
+    const el = (e.target as HTMLElement).closest?.<HTMLElement>('.toast');
+    if (!el || (e.target as HTMLElement).closest('button')) return;
+    tp = { el, x0: e.clientX, last: e.clientX, t: performance.now(), v: 0, id: e.pointerId, live: false };
+  });
+  on('pointermove', (e) => {
+    if (!tp || e.pointerId !== tp.id) return;
+    const dx = e.clientX - tp.x0;
+    if (!tp.live) {
+      if (Math.abs(dx) < 6) return;
+      tp.live = true; tp.el.classList.add('dragging'); tp.el.setPointerCapture(e.pointerId);
+    }
+    tp.el.style.transition = 'none';
+    tp.el.style.transform = `translateX(${dx}px)`;
+    tp.el.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / (tp.el.offsetWidth * 0.8)));
+    const n = performance.now();
+    tp.v = (e.clientX - tp.last) / Math.max(1, n - tp.t); tp.last = e.clientX; tp.t = n;
+  });
+  const endToast = (e: PointerEvent) => {
+    if (!tp || e.pointerId !== tp.id) return;
+    const { el, x0, v, live } = tp; tp = null;
+    if (!live) return;
+    const dx = e.clientX - x0;
+    el.classList.remove('dragging');
+    if (Math.abs(dx) > 80 || Math.abs(v) > 0.5) { // fling it off the screen, then remove it
+      const dir = (dx !== 0 ? dx : v) < 0 ? -1 : 1;
+      el.style.transition = 'transform 240ms cubic-bezier(.5,0,.9,.4), opacity 240ms ease';
+      el.style.transform = `translateX(${dir * (innerWidth + 40)}px)`;
+      el.style.opacity = '0';
+      setTimeout(() => {
+        if (el.parentElement?.id === 'tw') el.parentElement.innerHTML = ''; // engine toasts
+        else window.dispatchEvent(new CustomEvent('ss:toast-dismiss')); // React toasts clear their own state
+      }, 240);
+    } else { // not far enough: spring back
+      el.style.transition = 'transform 420ms cubic-bezier(.34,1.56,.64,1), opacity 200ms ease';
+      el.style.transform = ''; el.style.opacity = '';
+    }
+  };
+  on('pointerup', endToast);
+  on('pointercancel', endToast);
 
   /* ---------- Blurry placeholder: sharpen once an image has loaded ---------- */
   on('load', (e) => {
@@ -300,7 +389,7 @@ export function installPolish(): () => void {
             <span>${c.t}</span>${c.k ? `<kbd>${c.k}</kbd>` : ''}</li>`).join('')
         : '<li class="cmdk-empty" role="status">Nothing matches</li>';
       input.setAttribute('aria-activedescendant', shown.length ? `cmd-${sel}` : '');
-      syncWeight(list);
+      queueWeight(list);
       if (!list.dataset.s) { stagger(list); list.dataset.s = '1'; }
     };
     const run = (i: number) => { const c = shown[i]; closeMenu(); c && setTimeout(c.run, 60); };
@@ -344,6 +433,6 @@ export function installPolish(): () => void {
     } catch { /* unsupported */ }
   }
 
-  syncWeight(document.body);
+  queueWeight(document.body);
   return () => off.forEach((f) => f());
 }
