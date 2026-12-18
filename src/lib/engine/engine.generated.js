@@ -220,10 +220,12 @@ return`<h1>Food</h1><div class="card"><div class="lbl">Today’s carbs (estimate
 <div class="card"><h3>Today’s meals</h3>${td.length?td.map(m=>`<div class="med"><div><b>${esc(m.dish)}</b><div class="lbl">${m.type} · ${m.src} · ${m.gi} glycemic impact</div></div><div class="num" style="font-size:1.3rem">${m.c[0]}–${m.c[1]} g</div></div>`).join(''):'<div class="empty">No meals yet. Log your first one.</div>'}</div>
 ${last&&last.alt&&last.alt.length?`<h3 style="margin:8px 0">Swaps for ${esc(last.dish)}</h3><div class="grid">${last.alt.map(x=>`<div class="card"><b>${esc(x[0])}</b><div class="lbl">${x[3]}</div><div class="pill s-ok" style="margin-top:6px">Saves ${x[1]}–${x[2]} g carbs</div></div>`).join('')}</div>`:''}`}
 let selDish='',selCat='All';
-const dishChips=q=>{const L=Object.keys(DISH).filter(n=>(selCat==='All'||DISH[n].g===selCat)&&n.toLowerCase().includes(q.trim().toLowerCase()));return L.length?L.map(n=>`<button class="chip" data-d="${esc(n)}" aria-pressed="${n===selDish}">${esc(n)}</button>`).join(''):'<div class="empty">No dish found. Try another word or category.</div>'};
-const dishHint=()=>{const D=DISH[selDish];return D?`Normal portion = ${D.u} · about ${D.c[0]}–${D.c[1]} g carbs`:'Pick a dish from the list.'};
-function mealSheet(){pm=1;selDish='';selCat='All';open(`<h2>Log a meal</h2><label>Dish</label><div class="row" role="group" aria-label="Dish category" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${['All',...CATS].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c==='All'}" style="flex:0 0 auto">${c}</button>`).join('')}</div>
-<input id="fq" type="search" placeholder="Search dishes" aria-label="Search dishes" autocomplete="off" style="margin-top:8px"><div id="dg" class="row" role="group" aria-label="Dishes" style="gap:8px;max-height:210px;overflow-y:auto;margin-top:8px">${dishChips('')}</div><div class="lbl" id="fh" aria-live="polite">${dishHint()}</div>
+const dishChips=q=>{const t=q.trim(),L=Object.keys(DISH).filter(n=>(selCat==='All'||DISH[n].g===selCat)&&n.toLowerCase().includes(t.toLowerCase()));
+const exact=Object.keys(DISH).some(n=>n.toLowerCase()===t.toLowerCase()),ai=t.length>1&&!exact?`<button class="chip" data-ai="1" aria-pressed="${!selDish}" style="border-color:var(--sec)">✦ Check “${esc(t.slice(0,40))}” with AI</button>`:'';
+return ai+(L.length?L.map(n=>`<button class="chip" data-d="${esc(n)}" aria-pressed="${n===selDish}">${esc(n)}</button>`).join(''):(ai?'':'<div class="empty">No dish found. Try another word or category.</div>'))};
+const dishHint=()=>{const D=DISH[selDish],q=(document.getElementById('fq')||{value:''}).value.trim();return D?`Normal portion = ${D.u} · about ${D.c[0]}–${D.c[1]} g carbs`:q.length>1?'AI will work out the carbs, calories and nutrients for what you typed.':'Type any food, or pick one from the list.'};
+function mealSheet(){pm=1;selDish='';selCat='All';open(`<h2>Log a meal</h2><label for="fq">What did you eat?</label><div class="row" role="group" aria-label="Dish category" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${['All',...CATS].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c==='All'}" style="flex:0 0 auto">${c}</button>`).join('')}</div>
+<input id="fq" type="search" placeholder="Type any food, or pick below" aria-label="Type any food or search dishes" autocomplete="off" style="margin-top:8px"><div id="dg" class="row" role="group" aria-label="Dishes" style="gap:8px;max-height:210px;overflow-y:auto;margin-top:8px">${dishChips('')}</div><div class="lbl" id="fh" aria-live="polite">${dishHint()}</div>
 <label>Portion</label><div class="row" role="group" aria-label="Portion">${PORT.map(p=>`<button class="chip" data-pm="${p[1]}" aria-pressed="${p[1]===1}">${p[0]}</button>`).join('')}</div>
 <label for="fn">Special note (optional)</label><input id="fn" placeholder="e.g. less oil, low-carb flour" maxlength="120">
 <label>Meal</label><div class="row" role="group" aria-label="Meal type">${MT.map(x=>`<button class="chip" data-mt="${x}" aria-pressed="${x===mt}">${x}</button>`).join('')}</div><div class="err" id="fe" role="alert"></div><button class="btn full" id="fa">See estimate</button>`);
@@ -231,9 +233,9 @@ const tg=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{fn(b
 tg('[data-pm]',b=>pm=+b.dataset.pm);tg('[data-mt]',b=>mt=b.dataset.mt);
 const paint=()=>{$('#dg').innerHTML=dishChips($('#fq').value)};
 tg('[data-cat]',b=>{selCat=b.dataset.cat;paint()});
-$('#fq').oninput=paint;
-$('#dg').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;selDish=b.dataset.d;$('#fe').textContent='';$('#fh').textContent=dishHint();document.querySelectorAll('#dg [data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-$('#fa').onclick=()=>{if(!DISH[selDish]){$('#fe').textContent='Please pick a dish from the list.';return}result(selDish,$('#fn').value)}}
+$('#fq').oninput=()=>{const q=$('#fq').value.trim().toLowerCase(),hit=Object.keys(DISH).find(n=>n.toLowerCase()===q);selDish=hit||'';$('#fe').textContent='';paint();$('#fh').textContent=dishHint()};
+$('#dg').onclick=e=>{if(e.target.closest('[data-ai]')){selDish='';$('#fe').textContent='';$('#fh').textContent=dishHint();document.querySelectorAll('#dg [data-d]').forEach(x=>x.setAttribute('aria-pressed',false));e.target.closest('[data-ai]').setAttribute('aria-pressed',true);return}const b=e.target.closest('[data-d]');if(!b)return;selDish=b.dataset.d;$('#fe').textContent='';$('#fh').textContent=dishHint();document.querySelectorAll('#dg [data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#fa').onclick=()=>{if(DISH[selDish])return result(selDish,$('#fn').value);const q=$('#fq').value.trim().replace(/\s+/g,' ');if(q.length<2){$('#fe').textContent='Type what you ate, or pick a dish from the list.';return}aiMeal(q,$('#fn').value)}}
 function result(n,note,noai){const R=calc(n,pm,note);if(R)return noai?result2(n,R):grokMeal(n,note,R);if(!noai)return aiMeal(n,note);let h;
 if(!R){open(`<h2>${esc(n)}</h2><p>Estimate unavailable for this dish. Enter the carbs yourself.</p><label for="mc">Carbs (g)</label><input id="mc" type="number" inputmode="decimal"><div class="err" id="me" role="alert"></div><button class="btn full" id="ms">Save meal</button>`);
 $('#ms').onclick=()=>{const v=+$('#mc').value;if(!(v>=0&&v<=300)||!$('#mc').value){$('#me').textContent='Enter carbs between 0 and 300 g.';return}putMeal({dish:n,type:mt,c:[v,v],k:[0,0],gi:'Not set',src:'typed by you',alt:[]})};return}
@@ -425,10 +427,19 @@ const lvl=(l,p)=>{const r=RL(l);return`<span class="pill s-${r[1]}">${r[2]} ${p|
 
 /* ===== 72-meals-ai.js ===== */
 /* Meals with AI */
+/* Any food the person types: Grok estimates it, then it is shown with the same card as a built-in dish. */
 async function aiMeal(n,note){open(`<h2>${esc(n)}</h2><div class="skel-wrap" role="status" aria-busy="true" aria-label="Checking with AI"><i class="skel" style="height:22px;width:60%"></i><i class="skel" style="height:64px"></i><i class="skel" style="height:14px;width:85%"></i><i class="skel" style="height:14px;width:70%"></i></div>${skelFact()}`);
-const r=await ai('Meal analysis. Assume South Asian home-cooked portions (one roti about 15 to 20 g carbs). Apply the note and state assumptions. Estimate for the portion multiplier given, relative to one normal portion. Portion advice must be a food change, never medicine.',{dish:n,portionMultiplier:pm,note:note.slice(0,120)},'{"status","confidence","escalate","notes","assumptions","calories":{"min","max"},"carbs_g":{"min","max"},"protein_g":{"min","max"},"fat_g":{"min","max"},"fibre_g":{"min","max"},"sugar_g":{"min","max"},"sodium_mg":{"min","max"},"glycemic_impact":"low|medium|high"}');
-const c=r&&r.carbs_g;if(!(r&&r.status==='ok'&&c&&c.min>=0&&c.max<=300&&c.min<=c.max)){toast('Estimate unavailable. Enter carbs yourself.');return result(n,note,1)}
-const m=o=>o?Math.round((o.min+o.max)/2):0,k=r.calories||{min:0,max:0};result2(n,{c:[Math.round(c.min),Math.round(c.max)],k:[Math.round(k.min),Math.round(k.max)],gi:({low:'Low',medium:'Medium',high:'High'})[r.glycemic_impact]||'Medium',n:[m(r.protein_g),m(r.fat_g),m(r.fibre_g),m(r.sugar_g),m(r.sodium_mg)],alt:[]})}
+let r=null;try{const mm=await claude.use('meal');if(mm)r=await mm.estimate({freeText:true,dish:n,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit()})}catch(e){r=null}
+if(!r){toast('AI is unavailable right now. Enter the carbs yourself.');return result(n,note,1)}
+if(r.status!=='ok'||!r.carbs_g||!r.calories){const q=r.notes||'I could not tell what this is. Try describing it a little more.';
+open(`<h2>${esc(n)}</h2><div class="card"><div class="lbl">✦ AI</div><p style="margin:8px 0 0">${esc(q)}</p></div><button class="btn full" id="ma" style="margin-top:12px">Try again</button><button class="btn full" id="mb" style="margin-top:8px;background:none;color:inherit;border:1px solid var(--bd)">Enter carbs myself</button>`);
+$('#ma').onclick=mealSheet;$('#mb').onclick=()=>result(n,note,1);return}
+const rd=Math.round,mid=o=>o?rd((o.min+o.max)/2):0,name=r.dish||n,as=(r.assumptions||[]).slice(0,3);
+if(r.serving)as.unshift('Portion: '+r.serving+'.');
+result2(name,{c:[rd(r.carbs_g.min),rd(r.carbs_g.max)],k:[rd(r.calories.min),rd(r.calories.max)],gi:({low:'Low',medium:'Medium',high:'High'})[r.glycemic_impact]||'Medium',
+n:[mid(r.protein_g),mid(r.fat_g),mid(r.fibre_g),mid(r.sugar_g),mid(r.sodium_mg)],
+alt:(r.swaps||[]).slice(0,3).map(x=>[x.dish,rd(x.carb_saving_g.min),rd(x.carb_saving_g.max),x.why_better]),
+ai:{conf:r.confidence,notes:r.notes||'',tips:(r.tips||[]).slice(0,3),assumptions:as.slice(0,3)}})}
 function aiAlt(m){if(!$('#alx')||(m.alt&&m.alt.length))return;const key='alt|'+m.dish,C=S.altc=S.altc||{};const paint=a=>$('#alx').innerHTML=a.map(x=>{const s=x.carb_saving_g||{min:0,max:0};return`<div class="card"><b>${esc(x.dish)}</b><div class="lbl">${esc(x.why_better||'')}</div><div class="pill s-ok" style="margin-top:6px">↓ ${Math.round(s.min)}–${Math.round(s.max)} g</div></div>`}).join('');
 if(C[key])return paint(C[key]);$('#alx').innerHTML='<button class="chip" id="aax">✦ Swaps</button>';
 $('#aax').onclick=async()=>{$('#aax').textContent='…';const r=await ai('Suggest 2 to 3 similar locally available dishes with the same meal type and taste, with an estimated carb saving range. No supplements or cures.',{dish:m.dish,carbs:m.c},'{"status","confidence","escalate","notes","alternatives":[{"dish","why_better","carb_saving_g":{"min","max"}}]}');

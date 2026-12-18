@@ -14,6 +14,8 @@ export const MEAL_SCHEMA = {
     type: 'object',
     properties: {
       status: { type: 'string', enum: ['ok', 'insufficient_data', 'out_of_scope'] },
+      dish: { type: 'string', description: 'Clean, short, title-case name of the food or meal the person typed (max 6 words), e.g. "Chicken biryani". Fix spelling.' },
+      serving: { type: 'string', description: 'The portion this estimate is for, e.g. "1 plate (about 350 g)".' },
       confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
       escalate: { type: 'boolean' },
       notes: { type: 'string', description: 'One short, calm sentence about this meal and the portion. Food advice only.' },
@@ -43,7 +45,7 @@ export const MEAL_SCHEMA = {
       },
     },
     required: [
-      'status', 'confidence', 'escalate', 'notes', 'assumptions', 'calories', 'carbs_g', 'protein_g',
+      'status', 'dish', 'serving', 'confidence', 'escalate', 'notes', 'assumptions', 'calories', 'carbs_g', 'protein_g',
       'fat_g', 'fibre_g', 'sugar_g', 'sodium_mg', 'glycemic_impact', 'tips', 'swaps',
     ],
     additionalProperties: false,
@@ -70,7 +72,9 @@ export type MealInput = {
   mealType: string;
   note: string;
   unit: string;
-  reference: { carbs_g: [number, number]; calories: [number, number] } & Record<string, unknown>;
+  /** true when the person typed their own food (not one of the built-in dishes): there is no reference table. */
+  free: boolean;
+  reference: ({ carbs_g: [number, number]; calories: [number, number] } & Record<string, unknown>) | null;
 };
 
 /** Returns a clean, bounded object, or null if the model's answer is unusable or unsafe. */
@@ -83,6 +87,8 @@ export function sanitizeMeal(raw: unknown, inp: MealInput) {
   const gi = ['low', 'medium', 'high'].includes(String(r.glycemic_impact)) ? String(r.glycemic_impact) : 'medium';
   const out = {
     status,
+    dish: str(r.dish, 60) || inp.dish,
+    serving: str(r.serving, 80),
     confidence,
     escalate: r.escalate === true,
     notes: str(r.notes, 220),
@@ -109,14 +115,24 @@ export function sanitizeMeal(raw: unknown, inp: MealInput) {
   if (status !== 'ok') return out;
   if (!out.calories || !out.carbs_g || !out.protein_g || !out.fat_g || !out.fibre_g || !out.sugar_g || !out.sodium_mg) return null;
 
-  // Sanity: the estimate must stay near the reference table scaled by portion (a note can shift it, not rewrite it).
-  const m = Math.max(0.25, Math.min(2, Number(inp.portionMultiplier) || 1));
-  const cRef = ((inp.reference.carbs_g[0] + inp.reference.carbs_g[1]) / 2) * m;
-  const kRef = ((inp.reference.calories[0] + inp.reference.calories[1]) / 2) * m;
   const cMid = (out.carbs_g.min + out.carbs_g.max) / 2;
   const kMid = (out.calories.min + out.calories.max) / 2;
-  if (cMid > cRef * 2 + 8 || cMid < cRef * 0.3 - 3) return null;
-  if (kMid > kRef * 2 + 50 || kMid < kRef * 0.3 - 20) return null;
+  const m = Math.max(0.25, Math.min(2, Number(inp.portionMultiplier) || 1));
+
+  if (inp.reference) {
+    // Built-in dish: the estimate must stay near the reference table scaled by portion (a note can shift it, not rewrite it).
+    const cRef = ((inp.reference.carbs_g[0] + inp.reference.carbs_g[1]) / 2) * m;
+    const kRef = ((inp.reference.calories[0] + inp.reference.calories[1]) / 2) * m;
+    if (cMid > cRef * 2 + 8 || cMid < cRef * 0.3 - 3) return null;
+    if (kMid > kRef * 2 + 50 || kMid < kRef * 0.3 - 20) return null;
+  } else {
+    // Free-text food: no table to compare with, so check the numbers agree with each other.
+    const mid = (o: Range) => (o.min + o.max) / 2;
+    const macroK = 4 * mid(out.carbs_g) + 4 * mid(out.protein_g) + 9 * mid(out.fat_g);
+    if (macroK > kMid * 2 + 60 || kMid > macroK * 2 + 60) return null;
+    if (mid(out.sugar_g) > cMid + 2) return null; // sugar is part of carbs
+    if (out.carbs_g.max - out.carbs_g.min > Math.max(40, cMid)) out.confidence = 'low'; // very wide range = not sure
+  }
 
   if (BLOCK.test(JSON.stringify(out))) return null;
   return out;
@@ -126,13 +142,10 @@ export function sanitizeMeal(raw: unknown, inp: MealInput) {
 export function cleanMealInput(b: unknown): MealInput | null {
   const o = b as Record<string, unknown> | null;
   if (!o || typeof o !== 'object') return null;
-  const dish = str(o.dish, 60);
-  const ref = o.reference as Record<string, unknown> | undefined;
-  const pair = (v: unknown): [number, number] | null =>
-    Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && x >= 0 && x <= 5000) ? [v[0], v[1]] : null;
-  const c = pair(ref?.carbs_g), k = pair(ref?.calories);
-  if (!dish || !c || !k) return null;
-  return {
+  const free = o.freeText === true;
+  const dish = str(o.dish, free ? 100 : 60);
+  if (!dish || (free && dish.length < 2)) return null;
+  const base = {
     dish,
     category: str(o.category, 20),
     normalPortion: str(o.normalPortion, 60),
@@ -140,6 +153,17 @@ export function cleanMealInput(b: unknown): MealInput | null {
     mealType: str(o.mealType, 12),
     note: str(o.note, 120),
     unit: str(o.unit, 12),
+    free,
+  };
+  if (free) return { ...base, reference: null };
+
+  const ref = o.reference as Record<string, unknown> | undefined;
+  const pair = (v: unknown): [number, number] | null =>
+    Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && x >= 0 && x <= 5000) ? [v[0], v[1]] : null;
+  const c = pair(ref?.carbs_g), k = pair(ref?.calories);
+  if (!c || !k) return null;
+  return {
+    ...base,
     reference: {
       carbs_g: c,
       calories: k,
