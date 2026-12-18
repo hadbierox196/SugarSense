@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Ic } from './icons';
 import ShareSheet, { sendLink } from './ShareSheet';
-import { follow, getFollowing, parseToken, subscribeMine, updateShare, type Following, type MineItem } from '@/lib/care/api';
+import { follow, getFollowing, getMineSwr, parseToken, subscribeMine, updateShare, type Following, type MineItem } from '@/lib/care/api';
 import { ago, inDays } from '@/lib/care/format';
 
 function Hint() {
@@ -41,16 +41,27 @@ export default function CareHub() {
   const [pasteErr, setPasteErr] = useState('');
   const [msg, setMsg] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  // Optimistic: a Pause/Resume tap flips the UI at once; the live feed confirms it, a failure rolls it back.
+  const [pending, setPending] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setFollows(getFollowing());
+    const stale = getMineSwr(); // stale-while-revalidate: show last known list immediately
+    if (stale?.length) setItems((cur) => cur ?? stale);
     // "Share link" in Profile opens this page with the new-link form ready.
     if (new URLSearchParams(window.location.search).get('new')) {
       setSheet({ kind: 'create' });
       window.history.replaceState(null, '', '/care');
     }
     const t = setInterval(() => setNow(Date.now()), 30_000);
-    const off = subscribeMine(setItems, (e) => {
+    const off = subscribeMine((list) => {
+      setItems(list);
+      setPending((p) => {
+        const n = { ...p };
+        for (const it of list) if (it.token in n && it.meta?.active === n[it.token]) delete n[it.token];
+        return n;
+      });
+    }, (e) => {
       setError(/operation-not-allowed|admin-restricted/i.test(e.message) ? 'Anonymous sign-in is switched off in Firebase (Authentication → Sign-in method).' : 'Can’t reach the sharing service right now.');
       setItems([]);
     });
@@ -110,7 +121,8 @@ export default function CareHub() {
             const m = it.meta;
             if (!m) return <div key={it.token} className="cc-skel" style={{ height: 120 }} />;
             const expired = !!m.expiresAt && m.expiresAt < now;
-            const state = expired ? { t: 'Expired', c: 'na', k: '○' } : m.active ? { t: 'Live', c: 'ok', k: '●' } : { t: 'Paused', c: 'hi', k: '‖' };
+            const isActive = it.token in pending ? pending[it.token] : m.active;
+            const state = expired ? { t: 'Expired', c: 'na', k: '○' } : isActive ? { t: 'Live', c: 'ok', k: '●' } : { t: 'Paused', c: 'hi', k: '‖' };
             const v = Object.values(it.viewers || {}).sort((a, b) => b.lastSeen - a.lastSeen);
             return (
               <article key={it.token} className="cc-card">
@@ -133,8 +145,15 @@ export default function CareHub() {
                 )}
                 <div className="cc-actions">
                   <button className="btn" onClick={() => send(it.token, m.patient)} disabled={expired}><Ic n="share" size={18} /> Send link</button>
-                  <button className="btn sec" onClick={() => updateShare(it.token, { active: !m.active }).catch(() => flash('Couldn’t update. Try again.'))} disabled={expired}>
-                    <Ic n={m.active ? 'pause' : 'play'} size={18} /> {m.active ? 'Pause' : 'Resume'}
+                  <button className="btn sec" onClick={() => {
+                    const next = !isActive;
+                    setPending((p) => ({ ...p, [it.token]: next }));
+                    updateShare(it.token, { active: next }).catch(() => {
+                      setPending((p) => { const n = { ...p }; delete n[it.token]; return n; });
+                      flash('Couldn’t update. Try again.');
+                    });
+                  }} disabled={expired}>
+                    <span className="swap" key={isActive ? 'p' : 'r'}><Ic n={isActive ? 'pause' : 'play'} size={18} /></span> {isActive ? 'Pause' : 'Resume'}
                   </button>
                   <button className="cc-icon-btn" onClick={() => setSheet({ kind: 'edit', item: it })} aria-label={`Settings for ${m.label}`}><Ic n="gear" /></button>
                 </div>

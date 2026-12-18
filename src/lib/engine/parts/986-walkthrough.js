@@ -20,7 +20,7 @@ const TOUR=[
 ['nav a[href="/profile"]','Profile','Your details, sharing a link with family, viewing a record sent to you, reminders and settings.']];
 let tourSteps=[],tourAt=0,tourEl=null;
 function tourSeen(){try{return !!localStorage.getItem(TOUR_KEY)}catch(e){return true}}
-function tourStart(){if(tourEl)return;tourSteps=TOUR.filter(s=>!s[0]||document.querySelector(s[0]));tourAt=0;
+function tourStart(){if(tourEl)return;tourSteps=TOUR.filter(s=>{if(!s[0])return true;const e=document.querySelector(s[0]);return e&&e.getClientRects().length});tourAt=0;
 tourEl=document.createElement('div');tourEl.id='tour';tourEl.innerHTML='<div class="th"></div><div class="tc0" role="dialog" aria-modal="true" aria-labelledby="tth" aria-describedby="ttp"></div>';
 document.body.appendChild(tourEl);addEventListener('resize',tourPlace);addEventListener('keydown',tourKey);tourShow()}
 function tourEnd(){if(!tourEl)return;try{localStorage.setItem(TOUR_KEY,'1')}catch(e){}removeEventListener('resize',tourPlace);removeEventListener('keydown',tourKey);tourEl.remove();tourEl=null;scrollTo(0,0)}

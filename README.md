@@ -1,3 +1,10 @@
+## Environment variables
+
+Copy `.env.example` to `.env.local` and fill in the values required by the features you use.
+Keep `.env.local` and all service-account/private-key files out of Git. Firebase web
+configuration values are exposed to the browser by design; protect the project with
+Firebase Security Rules and appropriate API-key restrictions.
+
 # Sugar Sense (Next.js)
 
 Mobile-first diabetes companion: glucose, medicines, food, screening tests and analytics.
@@ -82,11 +89,9 @@ medicines, meals and sugar (whatever the patient allows), and are alerted when s
   Preview the family screen without Firebase: `/care/demo?state=ok|attention|urgent|waiting|paused|stopped`.
 - Data stays local; only a scoped summary is written to Realtime Database under a 144-bit random token.
 - **One-time Firebase setup**
-  1. Copy `.env.example` to `.env.local` and fill in the `NEXT_PUBLIC_FIREBASE_*` values from your Firebase web app settings.
-     These are public browser configuration values, not private secrets; do not put admin/service-account credentials here.
-  2. Authentication → Sign-in method → enable **Anonymous**.
-  3. Realtime Database → Rules → paste `database.rules.json` (or `firebase deploy --only database`).
-  4. Restrict the Firebase web API key to the APIs and domains you use in Google Cloud Console.
+  1. Authentication → Sign-in method → enable **Anonymous**.
+  2. Realtime Database → Rules → paste `database.rules.json` (or `firebase deploy --only database`).
+  3. Optional: restrict the web API key to your domain in Google Cloud Console.
 - Alerts: raised on the patient's phone when data is saved (low/high sugar, skipped dose, Feeling ill result).
   Late doses and "nothing logged for 24 h" are worked out on the family's side. They show instantly while the page is open
   (plus a system notification if allowed). For notifications with the page closed: set `NEXT_PUBLIC_FIREBASE_VAPID_KEY`,

@@ -200,13 +200,21 @@ export type MineItem = {
   lastAlert: CareAlert | null;
 };
 
+const MINE_SWR = 'ss.care.mine.swr';
+/** Last list we showed: painted instantly on open (stale), then replaced by the live feed (revalidate). */
+export const getMineSwr = () => jget<MineItem[] | null>(MINE_SWR, null);
+
 /** Live list of the links I created, with who has opened them and the latest alert. */
 export function subscribeMine(cb: (items: MineItem[]) => void, onError?: (e: Error) => void): Unsubscribe {
   let offAll: Unsubscribe | null = null;
   let dead = false;
   const state = new Map<string, MineItem>();
   const inner = new Map<string, Unsubscribe[]>();
-  const emit = () => cb([...state.values()].sort((a, b) => (b.meta?.createdAt ?? 0) - (a.meta?.createdAt ?? 0)));
+  const emit = () => {
+    const list = [...state.values()].sort((a, b) => (b.meta?.createdAt ?? 0) - (a.meta?.createdAt ?? 0));
+    if (list.every((i) => i.meta)) jset(MINE_SWR, list); // only cache a complete picture
+    cb(list);
+  };
 
   ensureUser()
     .then((u) => {

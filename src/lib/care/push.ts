@@ -1,6 +1,6 @@
 import { ref, update } from 'firebase/database';
 import { ensureUser, fb } from '../firebase/client';
-import { firebaseConfig, vapidKey } from '../firebase/config';
+import { vapidKey } from '../firebase/config';
 
 export type PushResult = { permission: NotificationPermission | 'unsupported'; background: boolean };
 
@@ -18,16 +18,7 @@ export async function enableAlerts(token: string): Promise<PushResult> {
   try {
     const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
     if (!(await isSupported())) return { permission, background: false };
-    const swConfig = new URLSearchParams({
-      apiKey: firebaseConfig.apiKey || '',
-      authDomain: firebaseConfig.authDomain || '',
-      databaseURL: firebaseConfig.databaseURL || '',
-      projectId: firebaseConfig.projectId || '',
-      storageBucket: firebaseConfig.storageBucket || '',
-      messagingSenderId: firebaseConfig.messagingSenderId || '',
-      appId: firebaseConfig.appId || '',
-    });
-    const reg = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${swConfig.toString()}`);
+    const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
     const fcm = await getToken(getMessaging(fb().app), { vapidKey, serviceWorkerRegistration: reg });
     if (!fcm) return { permission, background: false };
     const u = await ensureUser();

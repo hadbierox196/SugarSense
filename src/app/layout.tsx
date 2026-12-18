@@ -1,4 +1,5 @@
 import './globals.css';
+import './polish.css';
 import type { Metadata, Viewport } from 'next';
 import AppShell from '@/components/AppShell';
 
@@ -20,6 +21,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          type="speculationrules"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              prerender: [{ where: { href_matches: ['/', '/food', '/tests', '/analytics', '/profile'] }, eagerness: 'moderate' }],
+            }),
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

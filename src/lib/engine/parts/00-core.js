@@ -6,6 +6,8 @@ let S={p:null,g:[],d:{},start:Date.now()},view=__initialView,range=30,ctx='Fasti
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{window.dispatchEvent(new Event('ss:save'))}catch(e){}};
 const dk = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const chkToday=()=>(S.chk||[]).some(c=>dk(c.t)===dk(Date.now()));
+const skelFact=()=>window.__fact?`<p class="fact" role="note"><b>Did you know?</b> ${esc(window.__fact())}</p>`:'';
 const todayG=()=>{const k=dk(Date.now());return S.g.filter(r=>dk(r.t)===k).sort((a,b)=>a.t-b.t).pop()};
 const mm=v=>S.p&&S.p.u==='mmol'?(v/18.016).toFixed(1):Math.round(v);
 const unit=()=>S.p&&S.p.u==='mmol'?'mmol/L':'mg/dL';

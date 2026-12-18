@@ -62,7 +62,7 @@ const submit=()=>{const m=$('#vl').value.trim().match(/(?:\/care\/)?([A-Za-z0-9_
 $('#vgo').onclick=submit;$('#vl').onkeydown=e=>{if(e.key==='Enter')submit()};
 document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>go(b.dataset.rec))}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-view-rec],[data-medrem]');if(!t)return;t.hasAttribute('data-medrem')?medRemindSheet():recordSheet()});
-function render(){nav();const a=$('#app');a.innerHTML=({home,food,tests,stats,me})[view]();$('#ill').style.display=view==='home'?'':'none';$('#bot').style.display=view==='me'?'none':'';bind();bind2()}
+function render(){nav();const a=$('#app');a.innerHTML=({home,food,tests,stats,me})[view]();$('#ill').style.display=view==='home'?'':'none';$('#bot').style.display=view==='home'&&!chkToday()?'':'none';bind();bind2()}
 function bind(){const q=s=>document.querySelectorAll(s);
 $('#hero')&&($('#hero').onclick=glucoseSheet);$('#addg')&&($('#addg').onclick=glucoseSheet);vessel();
 q('[data-d]').forEach(b=>b.onclick=()=>{const[mi,s,st]=b.dataset.d.split('|'),k=dk(Date.now())+'|'+mi+'|'+s,prev=S.d[k];

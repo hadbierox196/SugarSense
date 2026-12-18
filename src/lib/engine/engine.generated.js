@@ -11,6 +11,8 @@ let S={p:null,g:[],d:{},start:Date.now()},view=__initialView,range=30,ctx='Fasti
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{window.dispatchEvent(new Event('ss:save'))}catch(e){}};
 const dk = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const chkToday=()=>(S.chk||[]).some(c=>dk(c.t)===dk(Date.now()));
+const skelFact=()=>window.__fact?`<p class="fact" role="note"><b>Did you know?</b> ${esc(window.__fact())}</p>`:'';
 const todayG=()=>{const k=dk(Date.now());return S.g.filter(r=>dk(r.t)===k).sort((a,b)=>a.t-b.t).pop()};
 const mm=v=>S.p&&S.p.u==='mmol'?(v/18.016).toFixed(1):Math.round(v);
 const unit=()=>S.p&&S.p.u==='mmol'?'mmol/L':'mg/dL';
@@ -113,7 +115,7 @@ const submit=()=>{const m=$('#vl').value.trim().match(/(?:\/care\/)?([A-Za-z0-9_
 $('#vgo').onclick=submit;$('#vl').onkeydown=e=>{if(e.key==='Enter')submit()};
 document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>go(b.dataset.rec))}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-view-rec],[data-medrem]');if(!t)return;t.hasAttribute('data-medrem')?medRemindSheet():recordSheet()});
-function render(){nav();const a=$('#app');a.innerHTML=({home,food,tests,stats,me})[view]();$('#ill').style.display=view==='home'?'':'none';$('#bot').style.display=view==='me'?'none':'';bind();bind2()}
+function render(){nav();const a=$('#app');a.innerHTML=({home,food,tests,stats,me})[view]();$('#ill').style.display=view==='home'?'':'none';$('#bot').style.display=view==='home'&&!chkToday()?'':'none';bind();bind2()}
 function bind(){const q=s=>document.querySelectorAll(s);
 $('#hero')&&($('#hero').onclick=glucoseSheet);$('#addg')&&($('#addg').onclick=glucoseSheet);vessel();
 q('[data-d]').forEach(b=>b.onclick=()=>{const[mi,s,st]=b.dataset.d.split('|'),k=dk(Date.now())+'|'+mi+'|'+s,prev=S.d[k];
@@ -391,7 +393,7 @@ function tpill(i){const s=SCR(),m={0:s.gait,1:s.bal,2:s.hr,3:s.foot&&{t:s.foot.t
 function tests(){const q=SCR().q,LB=LAB();if(!LB.hba1c&&S.p&&S.p.a1cDate)LB.hba1c=S.p.a1cDate;
 return`<div class="card"><h3>Symptom check</h3>${q?`<div class="row" style="margin:8px 0">${q.r.map(x=>`<span class="pill s-${RL(x[1])[1]}">${RL(x[1])[2]} ${x[0]}</span>`).join('')}</div>`:''}<button class="btn full" id="qs" style="margin-top:8px">${q?'Redo':'Start'}</button></div>
 <div class="grid">${T.map((t,i)=>`<button class="card tap" data-t="${i}" style="min-height:110px"><b>${t[0]}</b><div class="lbl" style="margin:4px 0">↻ ${t[2]}</div>${tpill(i)}</button>`).join('')}</div>
-<div class="card" style="margin-top:12px">${YR.map(([k,l,d])=>{const v=LB[k],ov=!v||Date.now()-new Date(v)>d*DAY;return`<div class="med"><span>${l}</span><div class="row"><span class="pill s-${ov?'hi':'ok'}">${ov?'▲ Due':'● '+esc(v)}</span><button class="ib" data-lab="${k}" aria-label="Mark ${l} done" style="--c:var(--ok)">${IC.ok}</button></div></div>`}).join('')}</div><button class="btn sec full" id="slb2" style="margin-top:12px">Doctor slip</button>`}
+<button class="btn sec full" id="slb2" style="margin-top:12px">Doctor slip</button>`}
 function testSheet(i){if(i===3)return footChoose();if(i===6)return cogTest();if(i===0||i===1)return motionTest(i);if(i===2)return hrTest();if(i===4)return neuroTest();if(i===5)return retinoTest();if(i===7)return urineTest();testSheet0(i)}
 function cogTest(){const W=['apple','chair','river','candle','train'];open(`<h2>Memory</h2><div class="row" style="justify-content:center;font-size:1.5rem;margin:16px 0">${W.map(w=>`<b>${w}</b>`).join(' · ')}</div><div class="num" id="cd" style="text-align:center;font-size:2rem">6</div>`);
 let c=6;RT('Memorise',6,6);const iv=setInterval(()=>{c--;if(!$('#cd'))return clearInterval(iv);RT('Memorise',c,6);if(c<=0){clearInterval(iv);trail(W)}},1000)}
@@ -423,7 +425,7 @@ const lvl=(l,p)=>{const r=RL(l);return`<span class="pill s-${r[1]}">${r[2]} ${p|
 
 /* ===== 72-meals-ai.js ===== */
 /* Meals with AI */
-async function aiMeal(n,note){open(`<h2>${esc(n)}</h2><div class="empty" role="status">…</div>`);
+async function aiMeal(n,note){open(`<h2>${esc(n)}</h2><div class="skel-wrap" role="status" aria-busy="true" aria-label="Checking with AI"><i class="skel" style="height:22px;width:60%"></i><i class="skel" style="height:64px"></i><i class="skel" style="height:14px;width:85%"></i><i class="skel" style="height:14px;width:70%"></i></div>${skelFact()}`);
 const r=await ai('Meal analysis. Assume South Asian home-cooked portions (one roti about 15 to 20 g carbs). Apply the note and state assumptions. Estimate for the portion multiplier given, relative to one normal portion. Portion advice must be a food change, never medicine.',{dish:n,portionMultiplier:pm,note:note.slice(0,120)},'{"status","confidence","escalate","notes","assumptions","calories":{"min","max"},"carbs_g":{"min","max"},"protein_g":{"min","max"},"fat_g":{"min","max"},"fibre_g":{"min","max"},"sugar_g":{"min","max"},"sodium_mg":{"min","max"},"glycemic_impact":"low|medium|high"}');
 const c=r&&r.carbs_g;if(!(r&&r.status==='ok'&&c&&c.min>=0&&c.max<=300&&c.min<=c.max)){toast('Estimate unavailable. Enter carbs yourself.');return result(n,note,1)}
 const m=o=>o?Math.round((o.min+o.max)/2):0,k=r.calories||{min:0,max:0};result2(n,{c:[Math.round(c.min),Math.round(c.max)],k:[Math.round(k.min),Math.round(k.max)],gi:({low:'Low',medium:'Medium',high:'High'})[r.glycemic_impact]||'Medium',n:[m(r.protein_g),m(r.fat_g),m(r.fibre_g),m(r.sugar_g),m(r.sodium_mg)],alt:[]})}
@@ -433,7 +435,7 @@ $('#aax').onclick=async()=>{$('#aax').textContent='…';const r=await ai('Sugges
 if(r&&r.status==='ok'&&Array.isArray(r.alternatives)&&r.alternatives.length){C[key]=r.alternatives.slice(0,3);save();paint(C[key])}else $('#aax').textContent='Unavailable'}}
 
 /* Pre-embedded dish + Grok: structured, schema-validated estimate. Any failure falls back to the local table. */
-async function grokMeal(n,note,R){open(`<h2>${esc(n)}</h2><div class="empty" role="status">Checking portion and notes with AI…</div>`);
+async function grokMeal(n,note,R){open(`<h2>${esc(n)}</h2><div class="skel-wrap" role="status" aria-busy="true" aria-label="Checking with AI"><i class="skel" style="height:22px;width:60%"></i><i class="skel" style="height:64px"></i><i class="skel" style="height:14px;width:85%"></i><i class="skel" style="height:14px;width:70%"></i></div>${skelFact()}`);
 let r=null;try{const mm=await claude.use('meal');if(mm){const D=DISH[n],N=NUT[n]||[0,0,0,0,0];
 r=await mm.estimate({dish:n,category:D.g,normalPortion:D.u,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit(),
 reference:{carbs_g:D.c,calories:D.k,protein_g:N[0],fat_g:N[1],fibre_g:N[2],sugar_g:N[3],sodium_mg:N[4],glycemic_impact:D.gi}})}}catch(e){r=null}
@@ -646,16 +648,16 @@ let CHP=[];
 function chartHTML(){const W=340,H=200,L=34,RM=8,TP=10,BT=22,win=range/zm,t0=Date.now()-range*DAY+pan*(range-win)*DAY,t1=t0+win*DAY,tr=TR(),all=S.g.filter(r=>r.t>=t0&&r.t<=t1).sort((a,b)=>a.t-b.t),vs=all.map(r=>r.v),
 ymin=Math.min(40,vs.length?Math.min(...vs)-10:40),ymax=Math.max(300,vs.length?Math.max(...vs)+10:300),X=t=>L+(t-t0)/(t1-t0)*(W-L-RM),Y=v=>TP+(1-(Math.min(Math.max(v,ymin),ymax)-ymin)/(ymax-ymin))*(H-TP-BT),GAP=36*3600e3;
 CHP=all.map(r=>({x:X(r.t),y:Y(r.v),r}));let h='';
-for(let v=Math.ceil(ymin/50)*50;v<=ymax;v+=50)h+=`<line x1="${L}" x2="${W-RM}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(78,9,17,.1)"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end">${mm(v)}</text>`;
+for(let v=Math.ceil(ymin/50)*50;v<=ymax;v+=50)h+=`<line x1="${L}" x2="${W-RM}" y1="${Y(v)}" y2="${Y(v)}" stroke="oklch(27.7% 0.099 21 / 0.1)"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end">${mm(v)}</text>`;
 h+=`<rect x="${L}" y="${Y(tr[1])}" width="${W-L-RM}" height="${Y(tr[0])-Y(tr[1])}" fill="var(--ok)" opacity=".1"/><line x1="${L}" x2="${W-RM}" y1="${Y(tr[1])}" y2="${Y(tr[1])}" stroke="var(--ok)" stroke-opacity=".35" stroke-dasharray="3 3"/><line x1="${L}" x2="${W-RM}" y1="${Y(tr[0])}" y2="${Y(tr[0])}" stroke="var(--ok)" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
 const gaps=[],from=Math.max(t0,S.start),to=Math.min(t1,Date.now());if(!all.length)gaps.push([from,to]);else{if(all[0].t-from>GAP)gaps.push([from,all[0].t]);for(let i=1;i<all.length;i++)if(all[i].t-all[i-1].t>GAP)gaps.push([all[i-1].t,all[i].t]);if(to-all[all.length-1].t>GAP)gaps.push([all[all.length-1].t,to])}
 h+=gaps.filter(g=>g[1]>g[0]).map(g=>`<rect x="${X(g[0])}" y="${TP}" width="${Math.max(2,X(g[1])-X(g[0]))}" height="${H-TP-BT}" fill="url(#hz)"><title>No readings</title></rect>`).join('');
 const sg=[];all.forEach((r,i)=>{if(!i||r.t-all[i-1].t>GAP)sg.push([]);sg[sg.length-1].push([X(r.t),Y(r.v)])});
 const sp=P=>{if(P.length<2)return'';let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;const cl=y=>Math.min(Math.max(y,TP),H-BT).toFixed(1);for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],c=P[i+1],e=P[i+2]||c;d+=`C${(b[0]+(c[0]-a[0])/6).toFixed(1)} ${cl(b[1]+(c[1]-a[1])/6)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)} ${cl(c[1]-(e[1]-b[1])/6)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`}return d};
-h+=sg.map(P=>`<path d="${sp(P)}" fill="none" stroke="rgba(78,9,17,.45)" stroke-width="1.3" stroke-linejoin="round"/>`).join('');
-h+=CHP.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${all.length>80?2.2:3.2}" fill="var(--${CLt(p.r.v)})" stroke="#fff8f4" stroke-width="1"/>`).join('')+`<line id="gl" y1="${TP}" y2="${H-BT}" stroke="rgba(78,9,17,.35)" style="display:none"/><circle id="hl" r="7" fill="none" stroke="#4E0911" stroke-width="1.5" style="display:none"/>`;
+h+=sg.map(P=>`<path d="${sp(P)}" fill="none" stroke="oklch(27.7% 0.099 21 / 0.45)" stroke-width="1.3" stroke-linejoin="round"/>`).join('');
+h+=CHP.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${all.length>80?2.2:3.2}" fill="var(--${CLt(p.r.v)})" stroke="oklch(98.3% 0.009 52)" stroke-width="1"/>`).join('')+`<line id="gl" y1="${TP}" y2="${H-BT}" stroke="oklch(27.7% 0.099 21 / 0.35)" style="display:none"/><circle id="hl" r="7" fill="none" stroke="oklch(27.7% 0.099 21)" stroke-width="1.5" style="display:none"/>`;
 h+=[0,1,2,3,4].map(i=>{const t=t0+(t1-t0)*i/4;return`<text x="${X(t)}" y="${H-6}" text-anchor="${i?i===4?'end':'middle':'start'}">${win<3?new Date(t).toLocaleTimeString('en',{hour:'numeric'}):fd(t)}</text>`}).join('');
-return`<svg id="csv" viewBox="0 0 ${W} ${H}" width="100%" tabindex="0" role="img" aria-label="Glucose trend, ${all.length} readings in view. Use arrow keys to step through readings."><defs><pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(78,9,17,.14)" stroke-width="2"/></pattern></defs><text x="2" y="8">${unit()}</text>${h}</svg><div class="tt" id="tt" hidden></div>`}
+return`<svg id="csv" viewBox="0 0 ${W} ${H}" width="100%" tabindex="0" role="img" aria-label="Glucose trend, ${all.length} readings in view. Use arrow keys to step through readings."><defs><pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="oklch(27.7% 0.099 21 / 0.14)" stroke-width="2"/></pattern></defs><text x="2" y="8">${unit()}</text>${h}</svg><div class="tt" id="tt" hidden></div>`}
 function chartBind(){const up=()=>{$('#ch').innerHTML=chartHTML();wire();$('#pn')&&($('#pn').style.display=zm>1?'block':'none')};
 function wire(){const sv=$('#csv');if(!sv)return;let cur=-1;const show=i=>{const p=CHP[i];if(!p)return;cur=i;const r=p.r,tt=$('#tt');$('#hl').setAttribute('cx',p.x);$('#hl').setAttribute('cy',p.y);$('#hl').style.display='';$('#gl').setAttribute('x1',p.x);$('#gl').setAttribute('x2',p.x);$('#gl').style.display='';
 tt.hidden=false;tt.style.left=Math.min(82,Math.max(18,p.x/340*100))+'%';tt.style.top=(p.y/200*100)+'%';tt.innerHTML=`<b>${mm(r.v)}</b> <small>${unit()}</small> · <span class="s-${CLt(r.v)}">${LBL(r.v)}</span><br><small>${esc(r.c)} · ${new Date(r.t).toLocaleString('en',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small>`;$('#ro')&&($('#ro').textContent=`${mm(r.v)} ${unit()}, ${LBL(r.v)}, ${r.c}, ${new Date(r.t).toLocaleString()}`)};
@@ -675,7 +677,7 @@ h+=sec('trend','Glucose trend',`<button class="ibn" id="zo" aria-label="Zoom out
 const B=[['Morning','05–11',5,11],['Afternoon','11–17',11,17],['Evening','17–22',17,22],['Night','22–05',22,29]].map(([l,d,a,b])=>{const r=g.filter(x=>{let q=new Date(x.t).getHours();if(q<5)q+=24;return q>=a&&q<b});return{l,d,n:r.length,v:r.length?avg(r.map(x=>x.v)):null}}),pp=v=>Math.max(0,Math.min(100,(v-40)/260*100));
 h+=sec('clock','Time of day','',B.map(b=>`<div class="tod"><div><b>${b.l}</b><small>${b.d}h</small></div><div class="tb" aria-hidden="true"><span class="bd" style="left:${pp(tr[0])}%;width:${pp(tr[1])-pp(tr[0])}%"></span>${b.v!==null?`<i style="width:${pp(b.v)}%;background:var(--${CLt(b.v)})"></i>`:''}</div><div class="tv">${b.v!==null?`<b>${mm(b.v)}</b><small>${unit()} · ${b.n}</small>`:'<small>No readings</small>'}</div></div>`).join(''));
 if(!S.p||!S.p.meds||!S.p.meds.length)h+=sec('pill','Medication adherence','','<p class="note">No medications added</p>');else{const nr=Math.max(0,AD.sch-AD.tk-AD.sk),cal=[];for(let i=28;i>=1;i--)cal.push([i,adhOn(i)]);const off=(new Date(Date.now()-28*DAY).getDay()+6)%7;
-h+=sec('pill','Medication adherence',ap!==null?`<b class="num s-${ap>=90?'ok':ap>=70?'hi':'bad'}" style="font-size:1.3rem">${ap}%</b>`:'',`<div class="prog" role="img" aria-label="${AD.tk} taken, ${AD.sk} missed, ${nr} not recorded of ${AD.sch} scheduled"><i style="flex:${AD.tk};background:var(--ok)"></i><i style="flex:${AD.sk};background:var(--bad)"></i><i style="flex:${nr};background:rgba(78,9,17,.12)"></i></div>
+h+=sec('pill','Medication adherence',ap!==null?`<b class="num s-${ap>=90?'ok':ap>=70?'hi':'bad'}" style="font-size:1.3rem">${ap}%</b>`:'',`<div class="prog" role="img" aria-label="${AD.tk} taken, ${AD.sk} missed, ${nr} not recorded of ${AD.sch} scheduled"><i style="flex:${AD.tk};background:var(--ok)"></i><i style="flex:${AD.sk};background:var(--bad)"></i><i style="flex:${nr};background:oklch(27.7% 0.099 21 / 0.12)"></i></div>
 <div class="ad3"><div><b>${AD.sch}</b><small>Scheduled</small></div><div><b class="s-ok">${AD.tk}</b><small>Completed</small></div><div><b class="s-bad">${AD.sk}</b><small>Missed</small></div><div><b>${nr}</b><small>No record</small></div></div>
 <div class="cal" role="group" aria-label="Last 28 days">${'MTWTFSS'.split('').map(d=>`<span class="h">${d}</span>`).join('')}${Array(off).fill('<span></span>').join('')}${cal.map(([i,d])=>{const dn=new Date(Date.now()-i*DAY).getDate();if(!d||!d.sch)return`<span class="n" role="img" aria-label="Day ${dn}: no schedule">${dn}</span>`;const c=d.tk===d.sch?'ok':d.tk?'hi':d.sk?'bad':'';return c?`<span role="img" aria-label="Day ${dn}: ${d.tk} of ${d.sch} taken" style="background:color-mix(in srgb,var(--${c}) 30%,transparent);color:var(--${c})">${dn}</span>`:`<span class="n" role="img" aria-label="Day ${dn}: not recorded">${dn}</span>`}).join('')}</div><p class="note">Green all taken · amber partial · red missed · dashed no record</p>`)}
 const ins=[],fdz={};g.filter(r=>r.c==='Fasting').forEach(r=>(fdz[dk(r.t)]=fdz[dk(r.t)]||[]).push(r.v));const fdv=Object.values(fdz),fover=fdv.filter(a=>avg(a)>130).length,v54=g.filter(r=>r.v<54).length;
@@ -984,7 +986,7 @@ const TOUR=[
 ['nav a[href="/profile"]','Profile','Your details, sharing a link with family, viewing a record sent to you, reminders and settings.']];
 let tourSteps=[],tourAt=0,tourEl=null;
 function tourSeen(){try{return !!localStorage.getItem(TOUR_KEY)}catch(e){return true}}
-function tourStart(){if(tourEl)return;tourSteps=TOUR.filter(s=>!s[0]||document.querySelector(s[0]));tourAt=0;
+function tourStart(){if(tourEl)return;tourSteps=TOUR.filter(s=>{if(!s[0])return true;const e=document.querySelector(s[0]);return e&&e.getClientRects().length});tourAt=0;
 tourEl=document.createElement('div');tourEl.id='tour';tourEl.innerHTML='<div class="th"></div><div class="tc0" role="dialog" aria-modal="true" aria-labelledby="tth" aria-describedby="ttp"></div>';
 document.body.appendChild(tourEl);addEventListener('resize',tourPlace);addEventListener('keydown',tourKey);tourShow()}
 function tourEnd(){if(!tourEl)return;try{localStorage.setItem(TOUR_KEY,'1')}catch(e){}removeEventListener('resize',tourPlace);removeEventListener('keydown',tourKey);tourEl.remove();tourEl=null;scrollTo(0,0)}
@@ -1006,7 +1008,10 @@ document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[
 /* ===== 99-next-glue.js ===== */
 /* Next.js glue: navigation is handled by the Next router (BottomNav), not the engine */
 function nav(){}
-window.__ss={setView(v){view=v;render();window.scrollTo(0,0)}};
+window.__ss={setView(v){
+const go=()=>{view=v;render();window.scrollTo(0,0)};
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(document.startViewTransition&&!reduce&&v!==view){document.startViewTransition(go)}else go()}};
 render();illSheet();
 
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-care]');if(b&&window.__ssNav){e.preventDefault();window.__ssNav(b.dataset.care)}});

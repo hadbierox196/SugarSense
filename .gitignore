@@ -1,7 +1,16 @@
-node_modules
-.next
-out
+node_modules/
+.next/
+out/
+dist/
+coverage/
 .env
 .env.*
 !.env.example
 *.tsbuildinfo
+
+# Local credentials / service-account files
+.firebase/
+*-service-account*.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
