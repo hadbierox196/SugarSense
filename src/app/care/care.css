@@ -132,3 +132,5 @@ body.care-bare #app,body.care-bare nav,body.care-bare #ill,body.care-bare .fab,b
 .cc-log time{white-space:nowrap;font-size:1.05rem;color:var(--head);text-align:right;padding-top:2px}
 .cc-log b{font-size:1.35rem}.cc-log b small{font-size:.75rem}.cc-log .cc-grow small{display:block}
 .cc-log .pill{margin:0;background:transparent;font-size:.75rem;padding:1px 8px;white-space:nowrap}
+
+.cc-linkbox{user-select:all;-webkit-user-select:all;cursor:pointer}

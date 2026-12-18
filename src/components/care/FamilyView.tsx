@@ -18,6 +18,8 @@ type Row = { t: number; icon: IconName; title: string; sub: string; pill?: { tex
 function explain(msg: string | null) {
   if (!msg) return null;
   if (/operation-not-allowed|admin-restricted/i.test(msg)) return 'Anonymous sign-in is switched off in Firebase (Authentication → Sign-in method).';
+  if (/not configured/i.test(msg)) return msg;
+  if (/configuration-not-found/i.test(msg)) return 'Firebase Authentication is not set up for this app yet.';
   if (/network|offline|unavailable/i.test(msg)) return 'No connection. This page updates on its own once you are back online.';
   return null;
 }

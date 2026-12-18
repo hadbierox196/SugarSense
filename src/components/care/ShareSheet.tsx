@@ -2,34 +2,55 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './icons';
 import { createShare, getMe, linkFor, stopShare, updateShare, type MineItem } from '@/lib/care/api';
+import { explainCareError } from '@/lib/care/errors';
 import { DEFAULT_RULES, DEFAULT_SCOPE, type AlertRules, type Scope } from '@/lib/care/types';
 
 type Mode = { kind: 'create' } | { kind: 'edit'; item: MineItem };
 
-function explain(e: unknown) {
-  const m = e instanceof Error ? e.message : String(e);
-  if (/operation-not-allowed|admin-restricted/i.test(m)) return 'Anonymous sign-in is switched off in Firebase. Turn it on under Authentication → Sign-in method.';
-  if (/permission_denied/i.test(m)) return 'Firebase refused the request. Deploy database.rules.json and try again.';
-  return 'Couldn’t save. Check your connection and try again.';
+const explain = (e: unknown) => explainCareError(e, 'save');
+
+/** Copies text; works on https, http and in-app browsers that block the clipboard API. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through */
+  }
+  try {
+    const t = document.createElement('textarea');
+    t.value = text;
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(t);
+    t.focus();
+    t.select();
+    t.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
-export async function sendLink(token: string, patient: string): Promise<'shared' | 'copied' | 'failed'> {
+export type SendResult = 'shared' | 'copied' | 'cancelled' | 'failed';
+
+export async function sendLink(token: string, patient: string): Promise<SendResult> {
   const url = linkFor(token);
-  const text = `${patient || 'I'} ${patient ? 'is' : 'am'} sharing Sugar Sense updates with you. Open this link to see medicines, meals and sugar, and get alerts if something is wrong: ${url}`;
-  try {
-    if (navigator.share) {
+  const text = `${patient || 'I'} ${patient ? 'is' : 'am'} sharing Sugar Sense updates with you. Open the link to see medicines, meals and sugar, and get alerts if something is wrong.`;
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
       await navigator.share({ title: 'Sugar Sense care circle', text, url });
       return 'shared';
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return 'cancelled'; // person closed the share sheet: not an error
+      /* other errors (blocked, unsupported): fall back to copying */
     }
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') return 'failed';
   }
-  try {
-    await navigator.clipboard.writeText(url);
-    return 'copied';
-  } catch {
-    return 'failed';
-  }
+  return (await copyText(url)) ? 'copied' : 'failed';
 }
 
 function Switch({ on, onChange, title, desc, id }: { on: boolean; onChange: (v: boolean) => void; title: string; desc: string; id: string }) {

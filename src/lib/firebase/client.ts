@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInAnonymously, type Auth, type User } from 'firebase/auth';
 import { getDatabase, type Database } from 'firebase/database';
-import { firebaseConfig } from './config';
+import { firebaseConfig, missingFirebaseEnv } from './config';
 
 type Fb = { app: FirebaseApp; auth: Auth; db: Database };
 let cached: Fb | null = null;
@@ -10,8 +10,9 @@ let userPromise: Promise<User> | null = null;
 /** Lazily creates the Firebase app (browser only). */
 export function fb(): Fb {
   if (!cached) {
-    if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.databaseURL || !firebaseConfig.appId) {
-      throw new Error('Firebase is not configured. Set the NEXT_PUBLIC_FIREBASE_* env vars and redeploy.');
+    const missing = missingFirebaseEnv();
+    if (missing.length) {
+      throw new Error(`Firebase is not configured. Missing: ${missing.join(', ')}. Add them in your host's environment settings and redeploy (they are read at build time).`);
     }
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     cached = { app, auth: getAuth(app), db: getDatabase(app) };

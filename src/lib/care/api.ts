@@ -75,7 +75,19 @@ export function newToken(): string {
   crypto.getRandomValues(a);
   return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-export const linkFor = (token: string) => `${location.origin}/care/${token}`;
+/** Public address people open. Set NEXT_PUBLIC_APP_URL to your live site; otherwise the address you are using now. */
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '');
+export const appOrigin = () => APP_URL || location.origin;
+export const linkFor = (token: string) => `${appOrigin()}/care/${token}`;
+/** True when the link would only open on this device / home network (localhost, 192.168.x.x, ...). */
+export function linkIsLocal(): boolean {
+  try {
+    const h = new URL(appOrigin()).hostname;
+    return /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)|\.local$/i.test(h);
+  } catch {
+    return false;
+  }
+}
 
 /* ---------- patient side ---------- */
 export type NewShare = {
@@ -107,7 +119,13 @@ export async function createShare(input: NewShare): Promise<string> {
   c[token] = { scope: meta.scope, rules: meta.rules, active: true, patient: meta.patient, expiresAt: meta.expiresAt ?? null };
   putMine(c);
   setMe({ name: input.patient.trim(), phone: input.phone?.trim() || '' });
-  await syncNow(true);
+  // The link now exists. Pushing the first summary must not make creation look like it failed:
+  // if it errors, the next sync (on save, on focus, every 5 min) fills it in.
+  try {
+    await syncNow(true);
+  } catch (e) {
+    console.warn('[care] first sync failed; link was still created', e);
+  }
   return token;
 }
 

@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Ic } from './icons';
-import ShareSheet, { sendLink } from './ShareSheet';
-import { follow, getFollowing, getMineSwr, parseToken, subscribeMine, updateShare, type Following, type MineItem } from '@/lib/care/api';
+import ShareSheet, { copyText, sendLink } from './ShareSheet';
+import { explainCareError } from '@/lib/care/errors';
+import { follow, getFollowing, getMineSwr, linkFor, linkIsLocal, parseToken, subscribeMine, updateShare, type Following, type MineItem } from '@/lib/care/api';
 import { ago, inDays } from '@/lib/care/format';
 
 function Hint() {
@@ -40,12 +41,15 @@ export default function CareHub() {
   const [paste, setPaste] = useState('');
   const [pasteErr, setPasteErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [manual, setManual] = useState(''); // link shown for hand-copying when the browser blocks sharing and copying
+  const [local, setLocal] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   // Optimistic: a Pause/Resume tap flips the UI at once; the live feed confirms it, a failure rolls it back.
   const [pending, setPending] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setFollows(getFollowing());
+    setLocal(linkIsLocal());
     const stale = getMineSwr(); // stale-while-revalidate: show last known list immediately
     if (stale?.length) setItems((cur) => cur ?? stale);
     // "Share link" in Profile opens this page with the new-link form ready.
@@ -62,7 +66,7 @@ export default function CareHub() {
         return n;
       });
     }, (e) => {
-      setError(/operation-not-allowed|admin-restricted/i.test(e.message) ? 'Anonymous sign-in is switched off in Firebase (Authentication → Sign-in method).' : 'Can’t reach the sharing service right now.');
+      setError(explainCareError(e, 'load'));
       setItems([]);
     });
     return () => {
@@ -84,7 +88,11 @@ export default function CareHub() {
   const send = async (token: string, patient: string) => {
     const r = await sendLink(token, patient);
     if (r === 'copied') flash('Link copied');
-    if (r === 'failed') flash('Couldn’t share. Copy the link from the address instead.');
+    if (r === 'failed') setManual(linkFor(token));
+  };
+  const copy = async (token: string) => {
+    if (await copyText(linkFor(token))) flash('Link copied');
+    else setManual(linkFor(token));
   };
   const openLink = () => {
     const t = parseToken(paste);
@@ -104,6 +112,9 @@ export default function CareHub() {
       <p className="cc-lead">Let the people who look out for you see your day, and tell them if something looks wrong.</p>
 
       {error && <div className="alert" role="alert"><b>{error}</b></div>}
+      {local && (
+        <div className="alert" role="note"><b>Links made now only open on this device or network.</b> To send them to family, open the app from your live website address, or set NEXT_PUBLIC_APP_URL to it.</div>
+      )}
 
       {items === null ? (
         <div className="cc-skel" style={{ height: 150 }} aria-busy="true" />
@@ -210,10 +221,23 @@ export default function CareHub() {
             <div className="cc-done"><span className="cc-ic big"><Ic n="check" size={28} /></span></div>
             <h2 id="dn" style={{ textAlign: 'center' }}>Your link is ready</h2>
             <p className="cc-lead" style={{ textAlign: 'center' }}>Send it to the person you chose. They open it and see your day. No account needed.</p>
-            <div className="cc-linkbox" aria-label="Link">{typeof window !== 'undefined' ? `${location.origin}/care/${created.token}` : ''}</div>
+            <div className="cc-linkbox" role="button" tabIndex={0} aria-label="Link. Tap to copy" onClick={() => copy(created.token)} onKeyDown={(e) => e.key === 'Enter' && copy(created.token)}>{linkFor(created.token)}</div>
             <button className="btn full" onClick={() => send(created.token, items?.find((i) => i.token === created.token)?.meta?.patient || '')}><Ic n="share" size={18} /> Send link</button>
-            <a className="btn sec full cc-wa" href={`https://wa.me/?text=${encodeURIComponent(`Open this link to see my Sugar Sense updates: ${typeof window !== 'undefined' ? location.origin : ''}/care/${created.token}`)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+            <button className="btn sec full" style={{ marginTop: 10 }} onClick={() => copy(created.token)}>Copy link</button>
+            <a className="btn sec full cc-wa" href={`https://wa.me/?text=${encodeURIComponent(`Open this link to see my Sugar Sense updates: ${linkFor(created.token)}`)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+            {local && <p className="cc-note" role="note">This link only opens on this device or network. Open the app from your live website to make links that work for family.</p>}
             <button className="cc-link" style={{ margin: '12px auto 0', display: 'block' }} onClick={() => { setCreated(null); setSheet(null); }}>Done</button>
+          </div>
+        </>
+      )}
+      {manual && (
+        <>
+          <div className="cc-bk" style={{ zIndex: 70 }} onClick={() => setManual('')} />
+          <div className="cc-sheet" style={{ zIndex: 71 }} role="dialog" aria-modal="true" aria-labelledby="mn">
+            <h2 id="mn">Copy this link</h2>
+            <p className="cc-lead">Your browser blocked sharing. Press and hold the link, choose Copy, then paste it into a message.</p>
+            <input readOnly value={manual} aria-label="Link to copy" autoFocus onFocus={(e) => e.currentTarget.select()} onClick={(e) => e.currentTarget.select()} />
+            <button className="btn full" style={{ marginTop: 12 }} onClick={() => setManual('')}>Done</button>
           </div>
         </>
       )}

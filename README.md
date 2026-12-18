@@ -108,3 +108,12 @@ food names matched to the dish library), read back for confirmation, and only wr
 glucose → `S.g`, BP → `S.bp`, doses → `S.d`, foods → `S.meals`, whole check-in → `S.chk`.
 Code: `src/lib/engine/parts/97-care-buddy.js` (+ `#bot` in `AppShell.tsx`, `.cb*` styles in `globals.css`).
 Voice needs HTTPS (or localhost) and a browser with speech recognition (Chrome, Edge, Safari); otherwise it falls back to tap/type.
+
+## Family links: setup checklist
+
+If "Create link" fails, the error message on screen now says which of these is missing:
+
+1. **Env vars** `NEXT_PUBLIC_FIREBASE_*` are set *before the build* (they are inlined at build time; on Vercel add them and redeploy).
+2. **Firebase console → Authentication → Sign-in method → Anonymous** is enabled (press "Get started" first if Authentication was never opened).
+3. **Realtime Database** exists and `database.rules.json` is published: `firebase deploy --only database`.
+4. **`NEXT_PUBLIC_APP_URL`** is your live site address (e.g. `https://yourapp.vercel.app`). Without it, links use whatever address you opened the app from, so links made on `localhost` or a 192.168.x.x address will not open for family.
