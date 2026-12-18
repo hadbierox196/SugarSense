@@ -175,7 +175,7 @@ export default function ShareSheet({ mode, onClose, onDone }: { mode: Mode; onCl
 
         <p className="cc-note"><Ic n="shield" size={16} /> Anyone with the link can see what you choose here. Only share it with people you trust. You can pause or stop it at any time.</p>
 
-        <div className="err" role="alert">{err}</div>
+        <div className="err" role="alert">{err}{err && !/Add who|Add the name|Choose at least/.test(err) && <> <a href="/care/check" style={{ textDecoration: 'underline', color: 'inherit' }}>Run connection check</a></>}</div>
         <button className="btn full" onClick={save} disabled={busy}>{busy ? 'Saving…' : edit ? 'Save changes' : 'Create link'}</button>
         {edit && (
           <button className="btn sec full danger" style={{ marginTop: 10 }} onClick={stop} disabled={busy}>

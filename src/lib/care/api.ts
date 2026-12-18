@@ -9,6 +9,7 @@ import {
   type Unsubscribe,
 } from 'firebase/database';
 import { ensureUser, fb } from '../firebase/client';
+import { withTimeout } from './timeout';
 import { buildSnapshot, deriveAlerts, readState } from './snapshot';
 import {
   DEFAULT_RULES,
@@ -20,6 +21,8 @@ import {
   type Snapshot,
   type Viewer,
 } from './types';
+
+const W = <X,>(p: Promise<X>, what = 'the Firebase database') => withTimeout(p, what, 15_000);
 
 /* ---------- local storage helpers (this browser only) ---------- */
 const MINE = 'ss.care.mine'; // links I created: quick cache so sync can run without a round trip
@@ -114,7 +117,14 @@ export async function createShare(input: NewShare): Promise<string> {
     createdAt: Date.now(),
     ...(input.expiresInDays ? { expiresAt: Date.now() + input.expiresInDays * 864e5 } : {}),
   });
-  await update(ref(db), { [`shares/${token}`]: meta, [`owners/${u.uid}/shares/${token}`]: true });
+  // Two plain writes (not one root-level multi-path update) so each one is checked against its own rule.
+  await W(set(ref(db, `shares/${token}`), meta));
+  try {
+    await W(set(ref(db, `owners/${u.uid}/shares/${token}`), true));
+  } catch (e) {
+    await set(ref(db, `shares/${token}`), null).catch(() => {}); // don't leave a link that isn't in the owner's list
+    throw e;
+  }
   const c = getMineCache();
   c[token] = { scope: meta.scope, rules: meta.rules, active: true, patient: meta.patient, expiresAt: meta.expiresAt ?? null };
   putMine(c);
@@ -137,7 +147,7 @@ export async function updateShare(
   const { db } = fb();
   const body: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(patch)) body[k] = v === undefined ? null : v;
-  await update(ref(db, `shares/${token}`), clean(body));
+  await W(update(ref(db, `shares/${token}`), clean(body)));
   const c = getMineCache();
   if (c[token]) {
     Object.assign(c[token], patch);
@@ -150,13 +160,13 @@ export async function updateShare(
 export async function stopShare(token: string) {
   const u = await ensureUser();
   const { db } = fb();
-  await update(ref(db), {
+  await W(update(ref(db), {
     [`shares/${token}`]: null,
     [`snapshots/${token}`]: null,
     [`alerts/${token}`]: null,
     [`viewers/${token}`]: null,
     [`owners/${u.uid}/shares/${token}`]: null,
-  });
+  }));
   const c = getMineCache();
   delete c[token];
   putMine(c);
@@ -184,15 +194,15 @@ export async function syncNow(force = false) {
     for (const t of tokens) {
       const m = mine[t];
       const snap: Snapshot = buildSnapshot(S, m.scope, now);
-      await set(ref(db, `snapshots/${t}`), clean(snap));
+      await W(set(ref(db, `snapshots/${t}`), clean(snap)));
       const list = sent[t] || (sent[t] = []);
       for (const a of deriveAlerts(S, m.rules, m.patient, now)) {
         if (list.includes(a.id)) continue;
-        const exists = (await get(ref(db, `alerts/${t}/${a.id}`))).exists();
+        const exists = (await W(get(ref(db, `alerts/${t}/${a.id}`)))).exists();
         if (!exists) {
           const { id, ...rest } = a;
           void id;
-          await set(ref(db, `alerts/${t}/${a.id}`), clean({ ...rest, ack: false }));
+          await W(set(ref(db, `alerts/${t}/${a.id}`), clean({ ...rest, ack: false })));
         }
         list.push(a.id);
       }
@@ -296,26 +306,26 @@ export async function joinShare(token: string, name: string) {
   const u = await ensureUser();
   const { db } = fb();
   const now = Date.now();
-  const cur = await get(ref(db, `viewers/${token}/${u.uid}`)).catch(() => null);
-  await set(ref(db, `viewers/${token}/${u.uid}`), {
+  const cur = await W(get(ref(db, `viewers/${token}/${u.uid}`))).catch(() => null);
+  await W(set(ref(db, `viewers/${token}/${u.uid}`), {
     name: name || 'A family member',
     joinedAt: cur?.val()?.joinedAt ?? now,
     lastSeen: now,
     ...(cur?.val()?.fcm ? { fcm: cur.val().fcm } : {}),
-  });
+  }));
 }
 export async function touchViewer(token: string) {
   const u = await ensureUser();
-  await update(ref(fb().db, `viewers/${token}/${u.uid}`), { lastSeen: Date.now() });
+  await W(update(ref(fb().db, `viewers/${token}/${u.uid}`), { lastSeen: Date.now() }));
 }
 export async function leaveShare(token: string) {
   const u = await ensureUser();
-  await set(ref(fb().db, `viewers/${token}/${u.uid}`), null).catch(() => {});
+  await W(set(ref(fb().db, `viewers/${token}/${u.uid}`), null)).catch(() => {});
   unfollowLocal(token);
 }
 export async function ackAlert(token: string, id: string, name: string) {
   await ensureUser();
-  await update(ref(fb().db, `alerts/${token}/${id}`), { ack: true, ackBy: name || 'A family member', ackAt: Date.now() });
+  await W(update(ref(fb().db, `alerts/${token}/${id}`), { ack: true, ackBy: name || 'A family member', ackAt: Date.now() }));
 }
 
 export type ShareFeed = {
@@ -330,6 +340,10 @@ export function watchShare(token: string, onChange: (f: Partial<ShareFeed>) => v
   const offs: Unsubscribe[] = [];
   let dataOffs: Unsubscribe[] = [];
   let activeKey = '';
+  let answered = false;
+  const wait = setTimeout(() => {
+    if (!answered && !dead) onChange({ meta: null, error: 'care/timeout: no answer from the sharing service' });
+  }, 12_000);
 
   const attachData = (db: ReturnType<typeof fb>['db']) => {
     dataOffs.forEach((f) => f());
@@ -360,6 +374,8 @@ export function watchShare(token: string, onChange: (f: Partial<ShareFeed>) => v
         onValue(
           ref(db, `shares/${token}`),
           (s) => {
+            answered = true;
+            clearTimeout(wait);
             const meta = (s.val() as ShareMeta | null) ?? null;
             onChange({ meta, error: null });
             // (Re)attach data listeners whenever the link flips between paused and live,
@@ -375,14 +391,23 @@ export function watchShare(token: string, onChange: (f: Partial<ShareFeed>) => v
               }
             }
           },
-          (e) => onChange({ meta: null, error: e.message })
+          (e) => {
+            answered = true;
+            clearTimeout(wait);
+            onChange({ meta: null, error: e.message });
+          }
         )
       );
     })
-    .catch((e) => onChange({ meta: null, error: e?.message || 'offline' }));
+    .catch((e) => {
+      answered = true;
+      clearTimeout(wait);
+      onChange({ meta: null, error: `${e?.code || ''} ${e?.message || 'offline'}`.trim() });
+    });
 
   return () => {
     dead = true;
+    clearTimeout(wait);
     offs.forEach((f) => f());
     dataOffs.forEach((f) => f());
   };

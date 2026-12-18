@@ -58,7 +58,15 @@ export default function CareHub() {
       window.history.replaceState(null, '', '/care');
     }
     const t = setInterval(() => setNow(Date.now()), 30_000);
+    // If the sharing service never answers, stop the skeleton and say so (Create still works and reports its own error).
+    const slow = setTimeout(() => {
+      setItems((cur) => {
+        if (cur === null) setError(explainCareError(new Error('care/timeout'), 'load'));
+        return cur ?? [];
+      });
+    }, 8000);
     const off = subscribeMine((list) => {
+      clearTimeout(slow);
       setItems(list);
       setPending((p) => {
         const n = { ...p };
@@ -66,11 +74,13 @@ export default function CareHub() {
         return n;
       });
     }, (e) => {
+      clearTimeout(slow);
       setError(explainCareError(e, 'load'));
       setItems([]);
     });
     return () => {
       clearInterval(t);
+      clearTimeout(slow);
       off();
     };
   }, []);
@@ -111,7 +121,7 @@ export default function CareHub() {
       <h1>Care circle</h1>
       <p className="cc-lead">Let the people who look out for you see your day, and tell them if something looks wrong.</p>
 
-      {error && <div className="alert" role="alert"><b>{error}</b></div>}
+      {error && <div className="alert" role="alert"><b>{error}</b> <Link href="/care/check" style={{ textDecoration: 'underline' }}>Run connection check</Link></div>}
       {local && (
         <div className="alert" role="note"><b>Links made now only open on this device or network.</b> To send them to family, open the app from your live website address, or set NEXT_PUBLIC_APP_URL to it.</div>
       )}
@@ -205,6 +215,7 @@ export default function CareHub() {
         <div className="err" role="alert">{pasteErr}</div>
       </section>
 
+      <p className="cc-foot" style={{ marginBottom: 6 }}><Link href="/care/check" style={{ textDecoration: 'underline', color: 'inherit' }}>Trouble with links? Run a connection check</Link></p>
       <p className="cc-foot"><Ic n="shield" size={16} /> Links are long random codes, and only a summary is shared. Your full history stays on your phone.</p>
 
       {sheet && !created && (
