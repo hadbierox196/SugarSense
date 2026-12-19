@@ -9,9 +9,9 @@ $('#mls').textContent=s>20?'Still working. The AI is busy, thanks for waiting.':
 /* Meals with AI */
 /* Any food the person types: AI estimates it, then it is shown with the same card as a built-in dish. */
 async function aiMeal(n,note){mealLoading(n);
-let r=null,ec='';try{const mm=await claude.use('meal');if(mm)r=await mm.estimate({freeText:true,dish:n,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit()})}catch(e){r=null;ec=(e&&e.code)||''}
+let r=null,ec='',ed='';try{const mm=await claude.use('meal');if(mm)r=await mm.estimate({freeText:true,dish:n,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit()})}catch(e){r=null;ec=(e&&e.code)||'';ed=(e&&e.detail)||''}
 if(!$('#ml'))return;
-if(!r){toast(({not_configured:'AI is not set up yet. Enter the carbs yourself.',limit:'AI limit reached for now. Enter the carbs yourself.',rate_limited:'Too many requests. Wait a minute or enter the carbs yourself.',not_granted:'AI was not allowed. Enter the carbs yourself.'})[ec]||'AI could not answer. Enter the carbs yourself.');return result(n,note,1)}
+if(!r){toast((({not_configured:'AI is not set up yet. Enter the carbs yourself.',limit:'OpenRouter refused the request. Enter the carbs yourself.',rate_limited:'Too many requests. Wait a minute or enter the carbs yourself.',not_granted:'AI was not allowed. Enter the carbs yourself.'})[ec]||'AI could not answer. Enter the carbs yourself.')+(ed?' ['+ed.slice(0,110)+']':''),null);return result(n,note,1)}
 if(r.status!=='ok'||!r.carbs_g||!r.calories){const q=r.notes||'I could not tell what this is. Try describing it a little more.';
 open(`<h2>${esc(n)}</h2><div class="card"><div class="lbl">✦ AI</div><p style="margin:8px 0 0">${esc(q)}</p></div><button class="btn full" id="ma" style="margin-top:12px">Try again</button><button class="btn full" id="mb" style="margin-top:8px;background:none;color:inherit;border:1px solid var(--bd)">Enter carbs myself</button>`);
 $('#ma').onclick=mealSheet;$('#mb').onclick=()=>result(n,note,1);return}

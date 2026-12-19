@@ -18,9 +18,11 @@ function toDataUrl(b: Blob): Promise<string> {
 
 class AiError extends Error {
   code: string;
-  constructor(code: string) {
+  detail: string;
+  constructor(code: string, detail = '') {
     super(code);
     this.code = code;
+    this.detail = detail;
   }
 }
 
@@ -64,10 +66,13 @@ export function installClaudeShim() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ prompt, images }),
             });
-            if (res.status === 503) throw new AiError('not_configured');
-            if (res.status === 402) throw new AiError('limit');
-            if (res.status === 429) throw new AiError('rate_limited');
-            if (!res.ok) throw new AiError('failed');
+            if (!res.ok) {
+              const d = String((await res.json().catch(() => ({}))).detail || '');
+              if (res.status === 503) throw new AiError('not_configured', d);
+              if (res.status === 402) throw new AiError('limit', d);
+              if (res.status === 429) throw new AiError('rate_limited', d);
+              throw new AiError('failed', d);
+            }
             const j = await res.json();
             return j.json;
           },
@@ -83,10 +88,13 @@ export function installClaudeShim() {
               body: JSON.stringify(payload),
               signal: AbortSignal.timeout(55_000),
             });
-            if (res.status === 503) throw new AiError('not_configured');
-            if (res.status === 402) throw new AiError('limit');
-            if (res.status === 429) throw new AiError('rate_limited');
-            if (!res.ok) throw new AiError('failed');
+            if (!res.ok) {
+              const d = String((await res.json().catch(() => ({}))).detail || '');
+              if (res.status === 503) throw new AiError('not_configured', d);
+              if (res.status === 402) throw new AiError('limit', d);
+              if (res.status === 429) throw new AiError('rate_limited', d);
+              throw new AiError('failed', d);
+            }
             const j = await res.json();
             return j.json;
           },

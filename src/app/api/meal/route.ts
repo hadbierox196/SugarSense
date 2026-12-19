@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
   const r = await llmJson({ system: RULES, user, schema: MEAL_SCHEMA, maxTokens: 1400 });
   if (!r.ok) {
-    return NextResponse.json({ error: r.error }, { status: statusFor(r.error) });
+    return NextResponse.json({ error: r.error, detail: r.detail }, { status: statusFor(r.error) });
   }
   const clean = sanitizeMeal(r.json, inp);
   if (!clean) return NextResponse.json({ error: 'unparseable' }, { status: 502 });

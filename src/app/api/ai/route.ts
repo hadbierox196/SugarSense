@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   const r = await llmJson({ user: prompt, images, system: 'Reply with a single JSON object only.', maxTokens: 900 });
   if (!r.ok) {
-    return NextResponse.json({ error: r.error }, { status: statusFor(r.error) });
+    return NextResponse.json({ error: r.error, detail: r.detail }, { status: statusFor(r.error) });
   }
   if (BLOCK.test(JSON.stringify(r.json))) return NextResponse.json({ error: 'unparseable' }, { status: 502 });
   return NextResponse.json({ json: r.json });

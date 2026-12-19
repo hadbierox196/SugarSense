@@ -35,7 +35,17 @@ export function limited(ip: string, max = 20) {
 export const clientIp = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
 
 export type LlmError = 'not_configured' | 'rate_limited' | 'limit' | 'upstream' | 'unparseable';
-export type LlmResult = { ok: true; json: unknown } | { ok: false; error: LlmError };
+export type LlmResult = { ok: true; json: unknown } | { ok: false; error: LlmError; detail?: string };
+const fail = (error: LlmError, detail?: string): LlmResult => ({ ok: false, error, detail: detail?.replace(/\s+/g, ' ').slice(0, 160) });
+/** Pull the human message out of an OpenRouter error body. */
+const msgOf = (t: string) => {
+  try {
+    const e = JSON.parse(t)?.error;
+    return String(e?.message || e || t);
+  } catch {
+    return t;
+  }
+};
 
 /** HTTP status the API routes send for each error. */
 export const statusFor = (e: LlmError) =>
@@ -103,23 +113,27 @@ export async function llmJson(opts: {
       });
     } catch (e) {
       console.error('[llm] request failed:', e);
-      return { ok: false, error: 'upstream' };
+      return fail('upstream', 'Could not reach OpenRouter');
     }
     if (!r.ok) {
       const t = (await r.text().catch(() => '')).slice(0, 500);
       console.error('[llm]', r.status, model, t);
-      if (r.status === 429) return { ok: false, error: 'rate_limited' };
-      if (r.status === 402 || (r.status === 403 && /limit|credit|quota/i.test(t))) return { ok: false, error: 'limit' };
-      return { ok: false, error: 'upstream' };
+      const m = msgOf(t);
+      if (r.status === 429) return fail('rate_limited', m);
+      if (r.status === 402) return fail('limit', m);
+      if (r.status === 401) return fail('upstream', 'OpenRouter rejected the key: ' + m);
+      return fail('upstream', `${r.status}: ${m}`);
     }
     const data = await r.json().catch(() => null);
     if (data?.error) {
       console.error('[llm] error in body:', model, JSON.stringify(data.error).slice(0, 300));
-      return { ok: false, error: /limit|credit|quota/i.test(JSON.stringify(data.error)) ? 'limit' : 'upstream' };
+      const code = Number(data.error?.code);
+      const m = String(data.error?.message || JSON.stringify(data.error));
+      return fail(code === 402 ? 'limit' : code === 429 ? 'rate_limited' : 'upstream', m);
     }
     const json = parseJson(String(data?.choices?.[0]?.message?.content ?? ''));
     if (json) return { ok: true, json };
     console.error('[llm] unreadable reply', model, data?.choices?.[0]?.finish_reason);
   }
-  return { ok: false, error: 'unparseable' };
+  return fail('unparseable', 'The AI reply could not be read');
 }
