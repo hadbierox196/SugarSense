@@ -2,8 +2,8 @@
  * The engine was written against a tiny `claude.use('sample' | 'downloads')` API.
  * This shim backs it with real browser/server behaviour:
  *  - downloads -> Blob + <a download>
- *  - sample    -> POST /api/ai   (server holds the Grok/xAI key)
- *  - meal      -> POST /api/meal (Grok, strict JSON schema, pre-embedded dishes)
+ *  - sample    -> POST /api/ai   (server holds the OpenRouter key)
+ *  - meal      -> POST /api/meal (OpenRouter, JSON schema, pre-embedded dishes)
  */
 const CONSENT_KEY = 'ss.ai.consent';
 
@@ -64,7 +64,8 @@ export function installClaudeShim() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ prompt, images }),
             });
-            if (res.status === 503) throw new AiError('not_granted');
+            if (res.status === 503) throw new AiError('not_configured');
+            if (res.status === 402) throw new AiError('limit');
             if (res.status === 429) throw new AiError('rate_limited');
             if (!res.ok) throw new AiError('failed');
             const j = await res.json();
@@ -83,6 +84,7 @@ export function installClaudeShim() {
               signal: AbortSignal.timeout(55_000),
             });
             if (res.status === 503) throw new AiError('not_configured');
+            if (res.status === 402) throw new AiError('limit');
             if (res.status === 429) throw new AiError('rate_limited');
             if (!res.ok) throw new AiError('failed');
             const j = await res.json();

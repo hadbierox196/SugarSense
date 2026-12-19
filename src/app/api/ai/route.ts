@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { BLOCK, clientIp, grokJson, limited } from '@/lib/xai';
+import { BLOCK, clientIp, limited, llmJson, statusFor } from '@/lib/llm';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-// Generic AI endpoint used by the engine (swaps, foot/urine photo reading, analytics insights, slip summary). Backed by Grok (xAI).
+// Generic AI endpoint used by the engine (swaps, foot/urine photo reading, analytics insights, slip summary). Backed by OpenRouter.
 export async function POST(req: Request) {
-  if (!process.env.XAI_API_KEY) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  if (!process.env.OPENROUTER_API_KEY) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   if (limited(clientIp(req))) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   let body: { prompt?: unknown; images?: unknown };
@@ -21,10 +21,9 @@ export async function POST(req: Request) {
     .filter((u): u is string => typeof u === 'string' && u.startsWith('data:image/') && u.length < 2_000_000)
     .slice(0, 2);
 
-  const r = await grokJson({ user: prompt, images, system: 'Reply with a single JSON object only.' });
+  const r = await llmJson({ user: prompt, images, system: 'Reply with a single JSON object only.', maxTokens: 900 });
   if (!r.ok) {
-    const status = r.error === 'rate_limited' ? 429 : r.error === 'not_configured' ? 503 : 502;
-    return NextResponse.json({ error: r.error }, { status });
+    return NextResponse.json({ error: r.error }, { status: statusFor(r.error) });
   }
   if (BLOCK.test(JSON.stringify(r.json))) return NextResponse.json({ error: 'unparseable' }, { status: 502 });
   return NextResponse.json({ json: r.json });

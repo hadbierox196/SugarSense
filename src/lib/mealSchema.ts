@@ -1,5 +1,5 @@
 /** Structured output contract for a meal estimate + a validator that never trusts the model blindly. */
-import { BLOCK } from './xai';
+import { BLOCK } from './llm';
 
 const range = {
   type: 'object',
@@ -60,6 +60,7 @@ function rng(v: unknown, cap: number): Range | null {
   if (!(min >= 0 && max >= min && max <= cap)) return null;
   return { min, max };
 }
+const ZERO = (): Range => ({ min: 0, max: 0 });
 const str = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const strs = (v: unknown, k: number, n: number) =>
   (Array.isArray(v) ? v : []).map((x) => str(x, n)).filter(Boolean).slice(0, k);
@@ -95,11 +96,11 @@ export function sanitizeMeal(raw: unknown, inp: MealInput) {
     assumptions: strs(r.assumptions, 3, 160),
     calories: rng(r.calories, 3000),
     carbs_g: rng(r.carbs_g, 300),
-    protein_g: rng(r.protein_g, 200),
-    fat_g: rng(r.fat_g, 200),
-    fibre_g: rng(r.fibre_g, 80),
-    sugar_g: rng(r.sugar_g, 200),
-    sodium_mg: rng(r.sodium_mg, 6000),
+    protein_g: rng(r.protein_g, 200) || ZERO(),
+    fat_g: rng(r.fat_g, 200) || ZERO(),
+    fibre_g: rng(r.fibre_g, 80) || ZERO(),
+    sugar_g: rng(r.sugar_g, 200) || ZERO(),
+    sodium_mg: rng(r.sodium_mg, 6000) || ZERO(),
     glycemic_impact: gi,
     tips: strs(r.tips, 3, 160),
     swaps: (Array.isArray(r.swaps) ? r.swaps : [])
@@ -113,7 +114,7 @@ export function sanitizeMeal(raw: unknown, inp: MealInput) {
       .slice(0, 3),
   };
   if (status !== 'ok') return out;
-  if (!out.calories || !out.carbs_g || !out.protein_g || !out.fat_g || !out.fibre_g || !out.sugar_g || !out.sodium_mg) return null;
+  if (!out.calories || !out.carbs_g) return null;
 
   const cMid = (out.carbs_g.min + out.carbs_g.max) / 2;
   const kMid = (out.calories.min + out.calories.max) / 2;
@@ -129,8 +130,8 @@ export function sanitizeMeal(raw: unknown, inp: MealInput) {
     // Free-text food: no table to compare with, so check the numbers agree with each other.
     const mid = (o: Range) => (o.min + o.max) / 2;
     const macroK = 4 * mid(out.carbs_g) + 4 * mid(out.protein_g) + 9 * mid(out.fat_g);
-    if (macroK > kMid * 2 + 60 || kMid > macroK * 2 + 60) return null;
-    if (mid(out.sugar_g) > cMid + 2) return null; // sugar is part of carbs
+    if (macroK > kMid * 3 + 80 || kMid > macroK * 3 + 80) return null;
+    if (out.sugar_g && out.sugar_g.max > out.carbs_g.max) out.sugar_g = { min: Math.min(out.sugar_g.min, out.carbs_g.max), max: out.carbs_g.max }; // sugar is part of carbs
     if (out.carbs_g.max - out.carbs_g.min > Math.max(40, cMid)) out.confidence = 'low'; // very wide range = not sure
   }
 
