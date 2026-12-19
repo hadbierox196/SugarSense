@@ -7,7 +7,7 @@ Firebase Security Rules and appropriate API-key restrictions.
 
 # Sugar Sense (Next.js)
 
-Mobile-first diabetes companion: glucose, medicines, food, screening tests and analytics.
+Mobile-first diabetes companion: glucose, medicines, food, health check-in questionnaires and analytics.
 Next.js 14 (App Router) + TypeScript. Data stays in the browser (`localStorage`).
 
 ## Run
@@ -28,7 +28,7 @@ src/
     layout.tsx            fonts, metadata, <AppShell/>
     page.tsx              Home tab        (/)
     food/page.tsx         Food tab        (/food)
-    tests/page.tsx        Tests tab       (/tests)
+    tests/page.tsx        Tests tab       (/tests): questionnaires
     analytics/page.tsx    Analytics tab   (/analytics)
     profile/page.tsx      Profile tab     (/profile)
     api/ai/route.ts       server-side OpenRouter proxy (key never reaches the browser)
@@ -50,7 +50,7 @@ scripts/build-engine.mjs  concatenates parts/ into one ES module
 
 The screens (vessel illustrations, medicines, food, analytics, tests, triage, doctor slip,
 reminders) are imperative DOM code that shares one scope. It lives in `src/lib/engine/parts/`
-as numbered files: `40-home.js`, `45-food.js`, `96-analytics.js`, `98-tests-fullscreen.js`,
+as numbered files: `40-home.js`, `45-food.js`, `96-analytics.js`, `66-questionnaires.js` (the questionnaires and AI overall result), `98-tests-fullscreen.js` (full-screen shell),
 `92-vessel-glucose.js`, and so on. **Later files intentionally override earlier function
 declarations** (older drafts of Home, Analytics and the vessel remain in the early files).
 

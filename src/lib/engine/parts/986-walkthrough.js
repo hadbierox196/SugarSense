@@ -14,7 +14,7 @@ const TOUR=[
 ['#bot','Daily check-in','Care Buddy asks simple questions that you answer by voice or tap.'],
 ['#ill','Feeling ill','Tap this warning button if you feel unwell. It checks for urgent signs first.'],
 ['nav a[href="/food"]','Food','Log your meals and see what is in them.'],
-['nav a[href="/tests"]','Tests','Guides and records for your health checks, such as feet, eyes, heart and kidneys.'],
+['nav a[href="/tests"]','Tests','Short questionnaires about your feet, nerves, eyes, kidneys, heart, balance and mood, with an overall summary.'],
 ['nav a[href="/"]','Home','Brings you back to this screen.'],
 ['nav a[href="/analytics"]','Analytics','Charts of your glucose, medicine taking and patterns over time.'],
 ['nav a[href="/profile"]','Profile','Your details, sharing a link with family, viewing a record sent to you, reminders and settings.']];

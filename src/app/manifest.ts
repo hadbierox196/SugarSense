@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Sugar Sense',
     short_name: 'Sugar Sense',
-    description: 'Diabetes companion: glucose, medicines, food and screening tests.',
+    description: 'Diabetes companion: glucose, medicines, food and health check-in questionnaires.',
     start_url: '/',
     display: 'standalone',
     background_color: '#FAF1EC',

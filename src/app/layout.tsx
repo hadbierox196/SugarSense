@@ -5,7 +5,7 @@ import AppShell from '@/components/AppShell';
 
 export const metadata: Metadata = {
   title: 'Sugar Sense – Diabetes Companion',
-  description: 'Track glucose, medicines, food and screening tests.',
+  description: 'Track glucose, medicines, food and health check-in questionnaires.',
   icons: { icon: '/icon.svg' },
 };
 
