@@ -192,6 +192,7 @@ badCh:['Sorry, I did not catch that. Please tap one answer.','معاف کیجی�
 badSym:['Sorry, I did not catch that. Please tap what you feel, or say "I feel fine".','معاف کیجیے، بات واضح نہیں ہوئی۔ براہِ کرم جو محسوس ہو رہا ہے وہ دبائیں، یا "میں ٹھیک ہوں" کہیں۔'],
 timeFuture:['That time has not come yet today. Please say the time again.','وہ وقت آج ابھی آیا ہی نہیں۔ براہِ کرم وقت دوبارہ بتائیں۔'],
 timeBad:['Sorry, I did not catch the time. Try: 8 in the morning, or 2 hours ago.','معاف کیجیے، وقت واضح نہیں ہوا۔ مثال: صبح 8 بجے، یا 2 گھنٹے پہلے۔'],
+nothingFood:['Nothing eaten','کچھ نہیں کھایا'],nothingBtn:['I have not eaten anything','میں نے ابھی کچھ نہیں کھایا'],
 foodBad:['I did not catch any food. Please say it again, or tap the foods below.','کھانے کا نام واضح نہیں ہوا۔ براہِ کرم دوبارہ بتائیں، یا نیچے سے کھانا چنیں۔'],
 needSym:['Please tap what you feel, or tap "I feel fine".','براہِ کرم جو محسوس ہو رہا ہے وہ دبائیں، یا "میں ٹھیک ہوں" دبائیں۔'],needTime:['Please pick a time first.','پہلے کوئی وقت منتخب کریں۔'],timeNotYet:['That time has not come yet today.','وہ وقت آج ابھی آیا ہی نہیں۔'],
 micOff:['The microphone is off. Please tap an answer or type instead.','مائیکروفون بند ہے۔ براہِ کرم جواب دبائیں یا لکھیں۔'],noSpeech:['I did not hear anything. Tap the microphone to try again.','کچھ سنائی نہیں دیا۔ دوبارہ کوشش کے لیے مائیکروفون دبائیں۔'],
@@ -220,6 +221,9 @@ const cbDishL=k=>cbU()&&DISH_UR[k]?DISH_UR[k].ur:k;
 const cbSep=()=>cbU()?'، ':', ';
 const cbFL=f=>f.map(x=>(x.n!==1?x.n+' × ':'')+cbDishL(x.name)+' ('+(cbU()?(cbTypeUr[x.type]||x.type):x.type.toLowerCase())+')').join(cbSep());
 
+/* "nothing" / "I have not eaten" in English, Roman Urdu or Urdu. Only used on the food question. */
+const cbNoFood=t=>{const e=String(t||'').toLowerCase().replace(/[.!?,]/g,' ').replace(/\s+/g,' ').trim(),u=String(t||'').replace(/[\u064B-\u065F\u0670.!?,،۔]/g,' ').replace(/\s+/g,' ').trim();
+return /^(nothing|none|no|nope|nil|not yet)( (yet|so far|today|at all))*$/.test(e)||(/(nothing|not anything|no food)\b/.test(e)&&!/\d|roti|rice|dal|chai/.test(e))||/(did not|didn'?t|have not|haven'?t|not) (eat|eaten|had)/.test(e)||/\b(kuch|kuchh|kch) (bhi )?(nahi|nahin|nai|nhi)\b/.test(e)||/\b(nahi|nahin|nhi) (khaya|khai|kha)\b/.test(e)||/^(کچھ|کچھ بھی|کوئی چیز) (بھی )?(نہیں|نہی)( کھایا| کھائی)?$/.test(u)||/(نہیں|نہی) کھایا/.test(u)||u==='نہیں'||u==='کچھ نہیں'}
 const CBE=document.createElement('div');CBE.id='cb';CBE.setAttribute('role','dialog');CBE.setAttribute('aria-modal','true');CBE.setAttribute('translate','no');document.body.appendChild(CBE);
 const CBSR=window.SpeechRecognition||window.webkitSpeechRecognition,CBLANG=navigator.language||'en-US';
 const cbRecLang=()=>cbU()?'ur-PK':(/^ur/i.test(CBLANG)?'en-PK':CBLANG);
@@ -244,7 +248,7 @@ const CBS=[
  lab:v=>`\u2066${v[0]}/${v[1]} mmHg\u2069`,say:v=>cbU()?`${v[0]} بٹا ${v[1]}`:`${v[0]} over ${v[1]}`},
 {id:'mT',t:['Medicine taken today','آج دوا لی'],q:['Have you taken your medicine today?','کیا آپ نے آج اپنی دوا لی ہے؟'],k:'yn'},
 {id:'mW',t:['Medicine time','دوا کا وقت'],q:['When did you take your medicine?','آپ نے دوا کب لی تھی؟'],h:()=>['For example: 8 in the morning','مثال: صبح 8 بجے'],k:'time',skip:a=>a.mT!=='yes',lab:cbT},
-{id:'fd',t:['Food today','آج کا کھانا'],q:['What food have you eaten today?','آج آپ نے کیا کھایا ہے؟'],h:()=>['Say or type everything, for example: two rotis and daal for lunch','سب کچھ بول کر یا لکھ کر بتائیں، مثال: دوپہر میں دو روٹیاں اور دال'],k:'food',lab:cbFL}];
+{id:'fd',t:['Food today','آج کا کھانا'],q:['What food have you eaten today?','آج آپ نے کیا کھایا ہے؟'],h:()=>['Say or type everything, for example: two rotis and daal for lunch. If you have not eaten, tap "I have not eaten anything".','سب کچھ بول کر یا لکھ کر بتائیں، مثال: دوپہر میں دو روٹیاں اور دال۔ اگر کچھ نہیں کھایا تو "میں نے ابھی کچھ نہیں کھایا" دبائیں۔'],k:'food',lab:v=>v.length?cbFL(v):CT('nothingFood')}];
 const CBSUM=CBS.length;
 const L2=x=>Array.isArray(x)?x[cbU()?1:0]:x;
 const cbLab=(s,v)=>s.k==='yn'?CT(v==='yes'?'yes':'no'):s.lab?s.lab(v):String(v);
@@ -278,13 +282,17 @@ if(s.k==='yn'){const y=cbYN(x);if(!y)return cbBad(CT('badYN'));return cbSet(y)}
 if(s.k==='ch'){const v=s.parse(x);if(!v)return cbBad(CT('badCh'));return cbSet(v)}
 if(s.k==='multi'){const v=cbSym(x);if(!v)return cbBad(CT('badSym'));return cbPropose(v)}
 if(s.k==='time'){const r=cbTime(x);if(r.err==='future')return cbBad(CT('timeFuture'));if(r.err)return cbBad(CT('timeBad'));return cbPropose(r.t)}
-if(s.k==='food'){const f=cbFood(x,Object.keys(DISH),new Date().getHours());if(!f.length)return cbBad(CT('foodBad'));return cbPropose(f)}
+if(s.k==='food'){if(cbNoFood(x))return cbPropose([]);const f=cbFood(x,Object.keys(DISH),new Date().getHours());if(!f.length)return cbBad(CT('foodBad'));return cbPropose(f)}
 const r=s.parse(x);if(r.err)return cbBad(r.err);cbPropose(r.val)}
 function cbBad(m){CB.msg=m;cbStopMic();cbDraw();cbSpeak(m)}
 function cbPropose(val){CB.pend={val};cbStopMic();cbDraw();cbSpeak(CT('heardSay',cbSay(cbCur(),val)),()=>CB.on&&CB.pend&&!CB.noMic&&cbListen())}
 function cbAccept(){const p=CB.pend;if(!p)return;cbSet(p.val)}
 /* summary + save */
 function cbSummary(){cbStopMic();CB.pend=null;CB.i=CBSUM;cbDraw();cbSpeak(CT('sumSay'))}
+/* AI option kept: a food that is not in the built-in table is saved at once, then the AI estimates carbs/calories and the saved meal is updated. Any failure leaves the plain entry. */
+async function cbAiFill(rec,f){try{const mm=await claude.use('meal');if(!mm)return;const r=await mm.estimate({lang:LANG(),freeText:true,dish:f.name,portionMultiplier:f.n,mealType:f.type,note:'',unit:unit()});
+if(!r||r.status!=='ok'||!r.carbs_g||!r.calories)return;const rd=Math.round,mid=o=>o?rd((o.min+o.max)/2):0;
+Object.assign(rec,{c:[rd(r.carbs_g.min),rd(r.carbs_g.max)],k:[rd(r.calories.min),rd(r.calories.max)],gi:({low:'Low',medium:'Medium',high:'High'})[r.glycemic_impact]||'Medium',n:[mid(r.protein_g),mid(r.fat_g),mid(r.fibre_g),mid(r.sugar_g),mid(r.sodium_mg)],alt:(r.swaps||[]).slice(0,3).map(x=>[x.dish,rd(x.carb_saving_g.min),rd(x.carb_saving_g.max),x.why_better]),src:'told to Care Buddy (AI estimate)',as:'AI estimate for: '+f.name+'.'});save()}catch(e){}}
 function cbSave(){const now=Date.now(),a=CB.a,W=[];let med=0;
 if(a.gT==='yes'&&a.gV){const t=a.gW||now,r={t,v:a.gV,c:a.gC||'Random',src:'Care Buddy'};S.g.push(r);if(a.gV<70)W.push([a.gV<54?'w_low54':'w_low']);else if(a.gV>300)W.push(['w_high'])}
 if(a.bT==='yes'&&a.bV){(S.bp=S.bp||[]).push({t:now,s:a.bV[0],d:a.bV[1],src:'Care Buddy'});if(a.bV[0]>=180||a.bV[1]>=120)W.push(['w_bp'])}
@@ -294,7 +302,7 @@ let pick=due.filter(x=>x[1]<=am+90);if(!pick.length&&due.length)pick=[due.sort((
 const meals=[],ms=a.fd||[],slot={Breakfast:8,Lunch:13,Dinner:20,Snack:16};
 ms.forEach(f=>{const D=DISH[f.name],m=f.n,r=Math.round,d=new Date(now);d.setHours(slot[f.type]||13,0,0,0);const t=Math.min(+d,now);
 const rec=D?{dish:f.name,type:f.type,c:[r(D.c[0]*m),r(D.c[1]*m)],k:[r(D.k[0]*m),r(D.k[1]*m)],gi:D.gi,n:(NUT[f.name]||[0,0,0,0,0]).map(x=>r(x*m)),as:'Told to Care Buddy: '+(m!==1?m+' × ':'')+D.u+'.',src:'told to Care Buddy',alt:D.alt,t}:{dish:f.name,type:f.type,c:[0,0],k:[0,0],gi:'Not set',src:'told to Care Buddy (no estimate)',alt:[],t};
-(S.meals=S.meals||[]).push(rec);meals.push(rec)});
+(S.meals=S.meals||[]).push(rec);meals.push(rec);if(!D)cbAiFill(rec,f)});
 const sy=(a.sy||[]).filter(x=>x!=='None'),red=CBSYM.filter(x=>x[2]&&sy.includes(x[0])).map(x=>x[0]);
 if(red.length)W.unshift(['w_red',red]);
 (S.chk=S.chk||[]).push({t:now,glucoseTested:a.gT==='yes',glucose:a.gV||null,glucoseAt:a.gW||null,glucoseType:a.gC||null,symptoms:a.sy||[],bpChecked:a.bT==='yes',bp:a.bV||null,medicineTaken:a.mT==='yes',medicineAt:a.mW||null,foods:ms.map(f=>({name:f.name,n:f.n,type:f.type})),src:'Care Buddy'});
@@ -316,7 +324,7 @@ else{if(s.k==='yn')ans=`<div class="cbyn">${['yes','no'].map(o=>`<button class="
 if(s.k==='ch')ans=s.opts.map(o=>`<button class="chip cbbig cbwide" data-ch="${o[0]}" aria-pressed="${cur===o[0]}">${esc(L2(o[1]))}</button>`).join('');
 if(s.k==='multi')ans=`<div class="row cbchips">${s.opts.map(o=>`<button class="chip cbbig" data-sy="${esc(o)}" aria-pressed="${(CB.sy||[]).includes(o)}">${esc(cbSymL(o))}</button>`).join('')}</div><button class="chip cbbig cbwide" data-sy="None" aria-pressed="${(CB.sy||[]).includes('None')}">${CT('fine')}</button><button class="btn full cbbig" id="cbsy">${CT('done')}</button>`;
 if(s.k==='time')ans=`<div class="row cbchips">${CBQUICK.map(o=>`<button class="chip cbbig" data-tq="${o[0]}">${o[1][cbU()?1:0]}</button>`).join('')}</div><label class="lbl" for="cbt">${CT('pickTime')}</label><input id="cbt" type="time" class="cbin" dir="ltr"><button class="btn full cbbig" id="cbtg" style="margin-top:8px">${CT('useTime')}</button>`;
-if(s.k==='food')ans=`<div class="row cbchips">${CBFOODCHIPS.map(o=>`<button class="chip" data-fd="${esc(cbDishL(o))}">${esc(cbDishL(o))}</button>`).join('')}</div>`}
+if(s.k==='food')ans=`<button class="chip cbbig cbwide" id="cbnof">${CT('nothingBtn')}</button><div class="row cbchips">${CBFOODCHIPS.map(o=>`<button class="chip" data-fd="${esc(cbDishL(o))}">${esc(cbDishL(o))}</button>`).join('')}</div>`}
 const mic=!CB.pend&&!CB.noMic?`<button class="cbmic${CB.live?' on':''}" id="cbmc" aria-label="${CB.live?CT('stopAria'):CT('tapSpeakAria')}">${cbIc(CBI.mic,34)}</button><div class="cbl" aria-live="polite">${CB.live?CT('listening'):CT('tapSpeak')}<br><span id="cbh">${esc(CB.heard)}</span></div>`:'';
 const txt=!CB.pend&&s.k!=='yn'&&s.k!=='ch'&&s.k!=='time'?`<div class="cbtxt"><${s.k==='food'?'textarea rows="2"':'input'} id="cbi" class="cbin" dir="auto" placeholder="${CT('typeHere')}" aria-label="${CT('typeAria')}" ${s.k==='num'?'inputmode="decimal"':''}>${s.k==='food'?'</textarea>':''}<button class="btn" id="cbsend">${CT('ok')}</button></div>`:'';
 const hint=s.h?L2(s.h()):'';
@@ -332,6 +340,7 @@ if(s.k==='multi'){CB.sy=CB.sy||(CB.a.sy&&CB.a.sy.slice())||[];document.querySele
 g('#cbsy').onclick=()=>{if(!CB.sy.length){CB.msg=CT('needSym');return cbDraw()}const v=CB.sy.slice();CB.sy=null;cbSet(v)}}
 document.querySelectorAll('[data-tq]').forEach(b=>b.onclick=()=>cbText(b.dataset.tq));
 g('#cbtg')&&(g('#cbtg').onclick=()=>{const v=g('#cbt').value;if(!v){CB.msg=CT('needTime');return cbDraw()}const[h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);if(+d>Date.now()+6e5){CB.msg=CT('timeNotYet');return cbDraw()}cbPropose(+d)});
+g('#cbnof')&&(g('#cbnof').onclick=()=>cbSet([]));
 document.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{const i=g('#cbi');if(i){i.value=(i.value?i.value+cbSep():'')+b.dataset.fd;i.focus()}});
 const send=()=>{const i=g('#cbi');if(i&&i.value.trim())cbText(i.value)};g('#cbsend')&&(g('#cbsend').onclick=send);g('#cbi')&&(g('#cbi').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}})}
 function cbMute(){CB.muted=!CB.muted;if(CB.muted){try{speechSynthesis.cancel()}catch(e){}}cbDraw()}
