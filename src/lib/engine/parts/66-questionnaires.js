@@ -41,20 +41,20 @@ const QZD=[
 {k:'q',n:'Quick check',ic:'activity',m:'1 min',iv:30,gr:1,d:'A fast scan of your nerves, eyes, kidneys, feet, circulation and memory.',qs:[
 {a:'Nerves',i:'zap',t:'Do your feet tingle, burn or feel numb?',s:'tingling, burning or numb feet',h:'Long-term high sugar can irritate the nerves in the feet.'},
 {a:'Nerves',i:'moon',t:'Does burning or stabbing pain in your feet wake you at night?',s:'night-time foot pain',h:'Nerve pain is often worse at night.'},
-{a:'Eyes',i:'eye',r:'eye3',t:'Do you see floaters, dark patches or blurry areas?',s:'floaters, dark patches or blur',h:'Small blood vessels in the eye can change with diabetes.'},
+{a:'Eyes',i:'eye',t:'Do you see floaters, dark patches or blurry areas?',s:'floaters, dark patches or blur',h:'Small blood vessels in the eye can change with diabetes.'},
 {a:'Kidneys',i:'moon',t:'Do you wake at night to pass urine more than twice?',s:'waking often to pass urine',h:'This can be a sign of high sugar or kidney strain.'},
-{a:'Kidneys',i:'cloud',r:'ankle',t:'Do you notice swelling in your feet or puffiness around your eyes?',s:'swelling in feet or around eyes',h:'Kidneys that are under strain can hold on to extra fluid.'},
-{a:'Feet',i:'foot',r:'sore',t:'Do you have a foot sore that is slow to heal?',s:'slow-healing foot sore',h:'Foot sores can get worse quickly with diabetes.',f:'A foot sore that is red, hot, smelly or painful needs a doctor soon.'},
+{a:'Kidneys',i:'cloud',t:'Do you notice swelling in your feet or puffiness around your eyes?',s:'swelling in feet or around eyes',h:'Kidneys that are under strain can hold on to extra fluid.'},
+{a:'Feet',i:'foot',t:'Do you have a foot sore that is slow to heal?',s:'slow-healing foot sore',h:'Foot sores can get worse quickly with diabetes.',f:'A foot sore that is red, hot, smelly or painful needs a doctor soon.'},
 {a:'Circulation',i:'heart',t:'Do your legs cramp when walking and ease when you rest?',s:'leg cramps on walking',h:'This can point to narrowed blood vessels in the legs.'},
 {a:'Memory',i:'bulb',t:'Do you often forget recent things or lose your way?',s:'forgetting or losing your way',h:'Sugar swings can affect memory and focus.'}]},
 {k:'foot',n:'Foot check',ic:'foot',m:'1 min',iv:7,d:'Look at both feet in good light, then answer what you see and feel.',pre:'Check the soles, heels and between the toes. A mirror helps.',qs:[
-{i:'sun',o:OY,r:'red',t:'Any redness or colour change on your feet?',s:'redness or colour change',h:'Colour changes can be an early sign of pressure or infection.'},
-{i:'sun',o:OY,r:'crack',t:'Any dry or cracked skin on your heels or soles?',s:'dry or cracked skin',h:'Cracks let germs in.'},
-{i:'drop',o:OY,r:'blister',t:'Any blisters?',s:'blisters',h:'Blisters often come from shoes that rub.'},
-{i:'alert',o:OY,r:'sore',t:'Any cut, sore or broken skin?',s:'cut or sore',h:'Even a small cut needs care when you have diabetes.',f:'A cut or sore that is red, hot, smelly or not healing needs a doctor soon.'},
-{i:'cloud',o:OY,r:'ankle',t:'Any swelling in one or both feet?',s:'foot swelling',h:'Swelling in one foot only is worth a check.'},
-{i:'foot',o:OY,r:'nails',t:'Any toenails that are thick, dark or growing into the skin?',s:'nail changes',h:'Nail problems can lead to sores.'},
-{i:'therm',o:OY,r:'warm',t:'Does one part of a foot feel warmer than the rest?',s:'one warm spot',h:'A warm spot can mean inflammation or infection.',f:'A hot, swollen foot should be looked at by a doctor soon.'}],
+{i:'sun',o:OY,t:'Any redness or colour change on your feet?',s:'redness or colour change',h:'Colour changes can be an early sign of pressure or infection.'},
+{i:'sun',o:OY,t:'Any dry or cracked skin on your heels or soles?',s:'dry or cracked skin',h:'Cracks let germs in.'},
+{i:'drop',o:OY,t:'Any blisters?',s:'blisters',h:'Blisters often come from shoes that rub.'},
+{i:'alert',o:OY,t:'Any cut, sore or broken skin?',s:'cut or sore',h:'Even a small cut needs care when you have diabetes.',f:'A cut or sore that is red, hot, smelly or not healing needs a doctor soon.'},
+{i:'cloud',o:OY,t:'Any swelling in one or both feet?',s:'foot swelling',h:'Swelling in one foot only is worth a check.'},
+{i:'foot',o:OY,t:'Any toenails that are thick, dark or growing into the skin?',s:'nail changes',h:'Nail problems can lead to sores.'},
+{i:'therm',o:OY,t:'Does one part of a foot feel warmer than the rest?',s:'one warm spot',h:'A warm spot can mean inflammation or infection.',f:'A hot, swollen foot should be looked at by a doctor soon.'}],
 tp:['Check both feet every day, including between the toes.','Wear clean socks and shoes that fit. Never walk barefoot.','Use moisturiser on dry skin, but not between the toes.','Show a doctor any sore that is not healing.']},
 {k:'nerve',n:'Nerve check',ic:'zap',m:'1 min',iv:30,d:'Questions about numbness, tingling and pain in your feet, legs and hands.',qs:[
 {i:'foot',t:'Do your feet feel numb, or like they are asleep?',s:'numb feet',h:'Numbness is the most common sign of nerve change.'},
@@ -65,20 +65,20 @@ tp:['Check both feet every day, including between the toes.','Wear clean socks a
 {i:'pill',t:'Do your hands tingle, or do you drop things?',s:'hand tingling or weakness',h:'Nerves in the hands can be affected too.'}],
 tp:['Check your feet every day, and test bath water with your elbow.','Wear shoes or slippers indoors.','Keep your sugar steady. It protects your nerves.','Ask your doctor for a foot nerve test once a year.']},
 {k:'eye',n:'Eye check',ic:'eye',m:'1 min',iv:90,d:'Questions about changes in your vision. A phone cannot see the back of your eye.',pre:'Wear your usual glasses. Cover one eye at a time if you are unsure.',qs:[
-{i:'eye',r:'blur',t:'Is your vision blurry, or does it change from day to day?',s:'blurry or changing vision',h:'Blur that comes and goes can follow sugar swings.'},
-{i:'eye',r:'floaters',t:'Do you see floaters, spots or cobwebs?',s:'floaters or spots',h:'New floaters can mean bleeding inside the eye.'},
-{i:'cloud',r:'patch',t:'Is there a dark or empty patch in your vision?',s:'dark or missing patch',h:'Patches can come from damage to the retina.',f:'A new dark patch or curtain over your vision needs an eye doctor today.'},
-{i:'wave',r:'grid',t:'Do straight lines look wavy or bent?',s:'wavy or bent lines',h:'This can be a sign of swelling in the centre of the retina.'},
+{i:'eye',t:'Is your vision blurry, or does it change from day to day?',s:'blurry or changing vision',h:'Blur that comes and goes can follow sugar swings.'},
+{i:'eye',t:'Do you see floaters, spots or cobwebs?',s:'floaters or spots',h:'New floaters can mean bleeding inside the eye.'},
+{i:'cloud',t:'Is there a dark or empty patch in your vision?',s:'dark or missing patch',h:'Patches can come from damage to the retina.',f:'A new dark patch or curtain over your vision needs an eye doctor today.'},
+{i:'wave',t:'Do straight lines look wavy or bent?',s:'wavy or bent lines',h:'This can be a sign of swelling in the centre of the retina.'},
 {i:'moon',t:'Is it hard to see in dim light or at night?',s:'poor night vision',h:'Night vision can fade early.'},
 {i:'sun',t:'Did your vision suddenly change or get worse?',s:'sudden vision change',h:'Sudden change is more worrying than slow change.',f:'A sudden change in vision needs an eye doctor the same day.'}],
 tp:['Book a dilated eye exam if you have not had one this year.','Keep sugar and blood pressure steady to protect your eyes.','Do not wait for the next visit if vision changes suddenly.']},
 {k:'kidney',n:'Kidney check',ic:'drop',m:'1 min',iv:90,d:'Questions about urine, swelling and tiredness, which can hint at kidney strain.',qs:[
-{i:'drop',r:'foam',t:'Is your urine foamy or bubbly?',s:'foamy urine',h:'Foam can mean protein is leaking into the urine.'},
+{i:'drop',t:'Is your urine foamy or bubbly?',s:'foamy urine',h:'Foam can mean protein is leaking into the urine.'},
 {i:'moon',t:'Do you pass urine more than twice at night?',s:'frequent night urination',h:'Kidneys that are under strain may not hold urine well.'},
-{i:'cloud',r:'ankle',t:'Do you have swelling in your ankles, feet or around your eyes?',s:'swelling in ankles, feet or eyes',h:'Extra fluid can build up when kidneys struggle.'},
+{i:'cloud',t:'Do you have swelling in your ankles, feet or around your eyes?',s:'swelling in ankles, feet or eyes',h:'Extra fluid can build up when kidneys struggle.'},
 {i:'battery',t:'Do you feel unusually tired or weak?',s:'unusual tiredness',h:'Tiredness has many causes, kidneys are one of them.'},
 {i:'sun',t:'Is your skin dry and itchy all over?',s:'dry, itchy skin',h:'Waste build-up can make skin itch.'},
-{i:'drop',r:'urine',t:'Is your urine dark, red or brown?',s:'dark, red or brown urine',h:'Colour changes can mean blood or infection.',f:'Red or brown urine needs a doctor soon. See care now if you also feel unwell.'},
+{i:'drop',t:'Is your urine dark, red or brown?',s:'dark, red or brown urine',h:'Colour changes can mean blood or infection.',f:'Red or brown urine needs a doctor soon. See care now if you also feel unwell.'},
 {i:'frown',t:'Do you feel sick or lose your appetite?',s:'nausea or poor appetite',h:'Waste build-up can upset the stomach.'}],
 tp:['Ask for a urine ACR test and an eGFR blood test once a year.','Keep blood pressure and sugar in your target range.','Ask your doctor before using painkiller tablets often.']},
 {k:'heart',n:'Heart and circulation',ic:'heart',m:'1 min',iv:30,d:'Questions about your chest, breathing, heartbeat and blood flow to the legs.',qs:[
@@ -126,9 +126,9 @@ function qzOpen(k){const d=qzDef(k);if(!d)return;QZS={k,i:-1,a:[],v:'i',dir:1,lo
 function qzIntro(){const d=qzDef(QZS.k),o=qzRec(d.k);QZS.v='i';QZS.i=-1;
 open(`<div class="qz qzin"><div class="qzbig">${lu(QI[d.ic],44)}</div><h2>${d.n}</h2><p class="qzd">${d.d}</p><div class="qzmeta"><span>${lu(QI.clock,14)}${d.qs.length} questions · ${d.m}</span><span>${lu(QI.cal,14)}Think about the last 2 weeks</span></div>${o?`<p class="lbl" style="text-align:center">Last time: ${qzPill(qzLv(o),0)}</p>`:''}${d.pre?`<p class="tfn">${lu(QI.info,16)}<span>${d.pre}</span></p>`:''}<button class="btn full" id="qzs" style="margin-top:auto">Let’s start</button><p class="lbl" style="text-align:center;margin-top:10px">Screening only. This is not a diagnosis.</p></div>`);
 $('#qzs').onclick=()=>{QZS.i=0;QZS.dir=1;qzAsk()}}
-function qzAsk(){const d=qzDef(QZS.k),i=QZS.i,q=d.qs[i],n=d.qs.length,o=q.o||O3,cur=QZS.a[i],ref=qzRef(q);QZS.v='q';QZS.lock=0;
+function qzAsk(){const d=qzDef(QZS.k),i=QZS.i,q=d.qs[i],n=d.qs.length,o=q.o||O3,cur=QZS.a[i];QZS.v='q';QZS.lock=0;
 open(`<div class="qz"><div class="qzp" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${i+1}"><i style="--a:${i/n*100}%;--b:${(i+1)/n*100}%"></i></div><div class="qzc"><span>${i+1} of ${n}${i===n-1&&n>1?' · last one':i===n>>1&&n>3?' · halfway':''}</span>${q.a?`<span class="qzt">${lu(QI[AI0[q.a]||'smile'],14)}${q.a}</span>`:''}</div>
-<div class="qzq${QZS.dir<0?' b':''}${ref?' qzv':''}">${ref?'':`<div class="qzi">${lu(QI[q.i],40)}</div>`}<h2>${q.t}</h2></div>${ref}
+<div class="qzq${QZS.dir<0?' b':''}"><div class="qzi">${lu(QI[q.i],40)}</div><h2>${q.t}</h2></div>
 <details class="qzw"><summary>${lu(QI.info,16)}Why we ask</summary><p>${q.h}</p></details>
 <div class="qza" role="group" aria-label="Answer">${o.map((x,j)=>`<button class="qzo l${j}${cur===j?' on':''}" data-a="${j}"><span class="qzoi">${lu(QI[OI[j]],26)}</span><b>${x}</b><kbd>${j+1}</kbd></button>`).join('')}</div></div>`);
 document.querySelectorAll('.qzo').forEach(b=>b.onclick=()=>qzPick(+b.dataset.a))}

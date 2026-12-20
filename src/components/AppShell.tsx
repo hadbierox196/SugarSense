@@ -6,6 +6,8 @@ import CareSync from './CareSync';
 import { installClaudeShim } from '@/lib/claudeShim';
 import { installPolish } from '@/lib/polish';
 import { randomFact } from '@/lib/facts';
+import { startI18n } from '@/lib/i18n';
+import LangChooser from './LangChooser';
 
 const SPLASH_MIN_MS = 900; // long enough to read a line, short enough not to feel like a wait
 const SPLASH_MAX_MS = 8000; // never trap the user behind it
@@ -29,6 +31,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => installPolish(), []);
+
+  // Language: sets <html lang dir> and, for Urdu, translates the screens (see src/lib/i18n).
+  useEffect(() => {
+    let off = () => {};
+    let dead = false;
+    startI18n().then((f) => (dead ? f() : (off = f)));
+    return () => {
+      dead = true;
+      off();
+    };
+  }, []);
 
   useEffect(() => {
     window.__fact = () => randomFact();
@@ -94,6 +107,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+      <LangChooser />
       {children}
       <main id="app" suppressHydrationWarning />
       <button className="fab" id="ill" type="button" aria-label="Feeling ill">

@@ -2,7 +2,7 @@
 function home0(){const last=S.g[S.g.length-1],b=last&&band(last.v),stale=!last||Date.now()-last.t>8*3600e3,c=control(),ad=adherence(),a1=S.p&&S.p.a1c;
 const old=S.p&&S.p.a1cDate&&Date.now()-new Date(S.p.a1cDate)>90*DAY;
 const adl=ad===null?['No data','na']:ad>=90?['Good','ok']:ad>=70?['Fair','hi']:['Needs attention','bad'];
-return`<div class="top"><div><small>${new Date().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long'})}</small><h1>Salaam${S.p&&S.p.name?', '+esc(S.p.name):''}</h1></div><span class="splash" aria-hidden="true">SS</span></div>
+return`<div class="top"><div><small>${new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})}</small><h1>Salaam${S.p&&S.p.name?', '+esc(S.p.name):''}</h1></div><span class="splash" aria-hidden="true">SS</span></div>
 <button class="hero" id="hero" aria-label="${last?`Glucose ${mm(last.v)} ${unit()}, ${b[0]}. ${ago(last.t)}.`:'No glucose reading yet.'} Tap to log a reading."><canvas id="cv" aria-hidden="true"></canvas>
 <div class="hv">${last?`<span class="num big">${mm(last.v)}</span><small>${unit()} · ${ago(last.t)}</small>${pill(b)}`:`<span class="num big">–</span><small>No readings yet</small>`}${stale?'<small style="margin-top:6px">Log a new reading</small>':''}</div></button>
 <div class="grid"><div class="card"><div class="lbl">HbA1c</div><div class="num" style="font-size:2rem">${a1?a1+'%':'–'}</div><div class="lbl">${old?'Due for retest':a1?'From your lab report':'Add in Profile'}</div></div>
@@ -49,7 +49,7 @@ ${row('id="rmb"','<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>','All 
 ${row('id="rkb"','<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>','Labs and risk','Weight, blood pressure, test results')}
 ${row('id="ctb"','<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>','Care team','Doctor and caregiver contacts')}
 ${row('id="slb"','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>','Doctor slip','Preview and share a summary')}</div>
-<h3 class="st-g">App</h3><div class="st-list"><div class="st-row"><span class="st-ic">${lu('<path d="M12 2.7 17.7 8.4a8 8 0 1 1-11.4 0Z"/>',18)}</span><label class="st-tx" for="u"><b>Glucose units</b></label><select id="u"><option value="mgdl">mg/dL</option><option value="mmol">mmol/L</option></select></div>
+<h3 class="st-g">App</h3><div class="st-list"><div class="st-row" translate="no"><span class="st-ic">${lu('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/>',18)}</span><label class="st-tx" for="lg"><b>Language · زبان</b></label><select id="lg"><option value="en">English</option><option value="ur">اردو</option></select></div><div class="st-row"><span class="st-ic">${lu('<path d="M12 2.7 17.7 8.4a8 8 0 1 1-11.4 0Z"/>',18)}</span><label class="st-tx" for="u"><b>Glucose units</b></label><select id="u"><option value="mgdl">mg/dL</option><option value="mmol">mmol/L</option></select></div>
 ${row('data-tour','<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>','App tour','See the walkthrough again')}</div>
 <h3 class="st-g">Your data</h3><div class="st-list">${row('id="demo"','<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>','Load sample data','Try the app with example readings')}
 ${row('id="rst"','<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>','Reset all data','Delete everything on this phone')}</div>
@@ -71,6 +71,7 @@ $('#hero')&&($('#hero').onclick=glucoseSheet);$('#addg')&&($('#addg').onclick=gl
 q('[data-d]').forEach(b=>b.onclick=()=>{const[mi,s,st]=b.dataset.d.split('|'),k=dk(Date.now())+'|'+mi+'|'+s,prev=S.d[k];
 if(st==='skipped'){why(k,prev);return}S.d[k]={s:'taken',at:Date.now()};save();render();toast('Dose marked as taken',()=>{prev?S.d[k]=prev:delete S.d[k];save();render()})});
 q('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;zm=1;pan=1;render()});
+if($('#lg')){$('#lg').value=LANG();$('#lg').onchange=e=>window.__ssSetLang&&window.__ssSetLang(e.target.value)}
 if($('#u')){$('#u').value=(S.p&&S.p.u)||'mgdl';$('#u').onchange=e=>{S.p=S.p||{meds:[]};S.p.u=e.target.value;save();render()};
 $('#edit').onclick=onboard;$('#demo').onclick=demo;let armed=0;$('#rst').onclick=()=>{if(!armed){armed=1;$('#re').textContent='Tap Reset again to delete everything. This cannot be undone.';return}S={p:null,g:[],d:{},start:Date.now()};save();view='home';render();onboard()}}}
 function why(k,prev){open(`<h2>Why was it missed?</h2><p class="lbl">One tap. This goes into your doctor summary.</p><div class="row">${['Forgot','Side effects','Ran out','Other'].map(w=>`<button class="chip" data-w="${w}">${w}</button>`).join('')}</div>`);

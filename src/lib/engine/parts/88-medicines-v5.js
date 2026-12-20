@@ -32,4 +32,4 @@ function bind6(){document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=
 document.querySelectorAll('[data-tm]').forEach(i=>i.onchange=()=>{if(i.value){REM().meds[i.dataset.tm]=i.value;save()}});
 document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{const[mi,s,st]=b.dataset.md.split('|'),k=dk(Date.now())+'|'+mi+'|'+s;if(S.d[k])return;S.d[k]={s:st,at:Date.now()};save();render()});
 $('#mrem')&&($('#mrem').onclick=medRemindSheet);$('#medp')&&($('#medp').onclick=medSheet);$('#hero2')&&($('#hero2').onclick=bpSheet);$('#cv2')&&vessel2();
-const sl=$('#sl');sl&&(sl.onscroll=()=>{const i=sl.scrollLeft>sl.clientWidth/2?1:0;document.querySelectorAll('.dots i').forEach((d,j)=>d.className=j===i?'on':'')})}
+const sl=$('#sl');sl&&(sl.onscroll=()=>{const i=Math.abs(sl.scrollLeft)>sl.clientWidth/2?1:0;document.querySelectorAll('.dots i').forEach((d,j)=>d.className=j===i?'on':'')})}

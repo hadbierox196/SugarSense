@@ -1,5 +1,5 @@
 /** Structured output contract for a meal estimate + a validator that never trusts the model blindly. */
-import { BLOCK } from './llm';
+import { BLOCK, langOf, type Lang } from './llm';
 
 const range = {
   type: 'object',
@@ -73,6 +73,7 @@ export type MealInput = {
   mealType: string;
   note: string;
   unit: string;
+  lang: Lang;
   /** true when the person typed their own food (not one of the built-in dishes): there is no reference table. */
   free: boolean;
   reference: ({ carbs_g: [number, number]; calories: [number, number] } & Record<string, unknown>) | null;
@@ -154,6 +155,7 @@ export function cleanMealInput(b: unknown): MealInput | null {
     mealType: str(o.mealType, 12),
     note: str(o.note, 120),
     unit: str(o.unit, 12),
+    lang: langOf(o.lang),
     free,
   };
   if (free) return { ...base, reference: null };

@@ -1,5 +1,6 @@
 import './globals.css';
 import './polish.css';
+import './rtl.css';
 import type { Metadata, Viewport } from 'next';
 import AppShell from '@/components/AppShell';
 
@@ -29,10 +30,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }),
           }}
         />
+        {/* Set language and direction before first paint so Urdu never flashes left-to-right. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var l=localStorage.getItem('ss.lang');if(l==='ur'){var h=document.documentElement;h.lang='ur';h.dir='rtl';h.dataset.lang='ur'}}catch(e){}",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bowlby+One+SC&family=Poppins:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bowlby+One+SC&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>

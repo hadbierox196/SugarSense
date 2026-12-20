@@ -9,7 +9,7 @@ $('#mls').textContent=s>20?'Still working. The AI is busy, thanks for waiting.':
 /* Meals with AI */
 /* Any food the person types: AI estimates it, then it is shown with the same card as a built-in dish. */
 async function aiMeal(n,note){mealLoading(n);
-let r=null,ec='',ed='';try{const mm=await claude.use('meal');if(mm)r=await mm.estimate({freeText:true,dish:n,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit()})}catch(e){r=null;ec=(e&&e.code)||'';ed=(e&&e.detail)||''}
+let r=null,ec='',ed='';try{const mm=await claude.use('meal');if(mm)r=await mm.estimate({lang:LANG(),freeText:true,dish:n,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit()})}catch(e){r=null;ec=(e&&e.code)||'';ed=(e&&e.detail)||''}
 if(!$('#ml'))return;
 if(!r){toast((({not_configured:'AI is not set up yet. Enter the carbs yourself.',limit:'OpenRouter refused the request. Enter the carbs yourself.',rate_limited:'Too many requests. Wait a minute or enter the carbs yourself.',not_granted:'AI was not allowed. Enter the carbs yourself.'})[ec]||'AI could not answer. Enter the carbs yourself.')+(ed?' ['+ed.slice(0,110)+']':''),null);return result(n,note,1)}
 if(r.status!=='ok'||!r.carbs_g||!r.calories){const q=r.notes||'I could not tell what this is. Try describing it a little more.';
@@ -28,7 +28,7 @@ if(r&&r.status==='ok'&&Array.isArray(r.alternatives)&&r.alternatives.length){C[k
 /* Pre-embedded dish + AI: structured, schema-validated estimate. Any failure falls back to the local table. */
 async function grokMeal(n,note,R){mealLoading(n);
 let r=null;try{const mm=await claude.use('meal');if(mm){const D=DISH[n],N=NUT[n]||[0,0,0,0,0];
-r=await mm.estimate({dish:n,category:D.g,normalPortion:D.u,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit(),
+r=await mm.estimate({lang:LANG(),dish:n,category:D.g,normalPortion:D.u,portionMultiplier:pm,mealType:mt,note:(note||'').slice(0,120),unit:unit(),
 reference:{carbs_g:D.c,calories:D.k,protein_g:N[0],fat_g:N[1],fibre_g:N[2],sugar_g:N[3],sodium_mg:N[4],glycemic_impact:D.gi}})}}catch(e){r=null}
 if(!$('#ml'))return;
 if(!(r&&r.status==='ok'&&r.carbs_g&&r.calories))return result2(n,R);

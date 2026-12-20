@@ -1,0 +1,116 @@
+import { ANALYTICS } from './ur-analytics';
+import { CARE, FACTS_UR } from './ur-care';
+import { FOOD } from './ur-food';
+import { TESTS } from './ur-tests';
+import { UI } from './ur-ui';
+import type { Rule } from './translator';
+
+/** Extra exact strings found by crawling every screen in Urdu (see README: "Checking translation coverage"). */
+const EXTRA: Record<string, string> = {
+  'Save file': 'فائل محفوظ کریں', '✦ Summary': '✦ خلاصہ', 'Share not available here. Use Copy.': 'یہاں شیئر کرنا ممکن نہیں۔ "کاپی کریں" استعمال کریں۔',
+  'Summary unavailable. The slip is complete without it.': 'خلاصہ دستیاب نہیں۔ پرچی اس کے بغیر بھی مکمل ہے۔', Manual: 'دستی', 'Quick check': 'فوری جانچ',
+  'Morning dose': 'صبح کی خوراک', 'Afternoon dose': 'دوپہر کی خوراک', 'Evening dose': 'شام کی خوراک', 'Night dose': 'رات کی خوراک', 'Bedtime dose': 'سونے سے پہلے کی خوراک', 'Midday dose': 'دوپہر کی خوراک',
+  'Glucose under 54 mg/dL (or low and not improving after treatment)': 'گلوکوز 54 mg/dL سے کم (یا کم ہو اور علاج کے بعد بہتر نہ ہو رہی ہو)',
+  'Glucose over 300 mg/dL with vomiting, severe thirst or drowsiness': 'گلوکوز 300 mg/dL سے زیادہ، ساتھ قے، شدید پیاس یا غنودگی',
+  'Copy blocked here. Use Export → PDF.': 'یہاں کاپی بلاک ہے۔ Export → PDF استعمال کریں۔', 'Zoom out': 'چھوٹا کریں', 'Zoom in': 'بڑا کریں', 'Move through time': 'وقت میں آگے پیچھے جائیں', 'Daily average heatmap': 'روزانہ اوسط کا ہیٹ میپ', 'Add or edit medications': 'دوائیں شامل کریں یا بدلیں',
+  'In target 70–180': 'ہدف میں 70–180', 'Under 54 / over 250': '54 سے کم / 250 سے زیادہ',
+};
+
+/** Everything the translator needs for Urdu. Later spreads win, so the most specific file goes last. */
+export const UR_DICT: Record<string, string> = { ...UI, ...ANALYTICS, ...TESTS, ...FOOD, ...CARE, ...FACTS_UR, ...EXTRA };
+
+/** Rules for text with numbers or names inside. `tr` translates the captured pieces that are themselves dictionary text. */
+export const UR_RULES: Rule[] = [
+  // time ago
+  [/^(\d+) min ago$/, (m) => `${m[1]} منٹ پہلے`],
+  [/^(\d+) h ago$/, (m) => `${m[1]} گھنٹے پہلے`],
+  [/^(\d+) d ago$/, (m) => `${m[1]} دن پہلے`],
+  // greeting & headings
+  [/^Salaam(?:, (.+))?$/, (m) => (m[1] ? `سلام، ${m[1]}` : 'سلام')],
+  [/^(.+) · Sugar Sense$/, (m, tr) => `${tr(m[1])} · Sugar Sense`],
+  [/^(\d+) days?$/, (m) => `${m[1]} دن`],
+  [/^Dose (\d+) of (\d+) · (.+)$/, (m, tr) => `خوراک ${m[1]} از ${m[2]} · ${tr(m[3])}`],
+  [/^Skipped – (.+)$/, (m, tr) => `چھوڑی گئی – ${tr(m[1])}`],
+  [/^Saved (.+)$/, (m) => `${m[1]} محفوظ ہو گیا`],
+  [/^Reading \((.+)\)$/, (m) => `ریڈنگ (${m[1]})`],
+  [/^Please enter a value between (.+) and (.+) (mg\/dL|mmol\/L)\.$/, (m) => `براہِ کرم ${m[1]} اور ${m[2]} ${m[3]} کے درمیان کوئی قدر درج کریں۔`],
+  [/^Your reading is (.+) (mg\/dL|mmol\/L)\. Treat it the way your doctor has advised, and recheck soon\.$/, (m) => `آپ کی ریڈنگ ${m[1]} ${m[2]} ہے۔ ڈاکٹر کی ہدایت کے مطابق علاج کریں اور جلد دوبارہ چیک کریں۔`],
+  [/^Your reading is (.+) (mg\/dL|mmol\/L)\. Drink water and recheck\. If you are vomiting, very thirsty or drowsy, get help now\.$/, (m) => `آپ کی ریڈنگ ${m[1]} ${m[2]} ہے۔ پانی پئیں اور دوبارہ چیک کریں۔ اگر قے ہو رہی ہو، بہت پیاس لگ رہی ہو یا غنودگی ہو تو فوراً مدد حاصل کریں۔`],
+  [/^Normal portion = (.+) · about (\d+)[–-](\d+) g carbs$/, (m, tr) => `عام مقدار = ${tr(m[1])} · تقریباً ${m[2]}–${m[3]} گرام کاربوہائیڈریٹس`],
+  [/^Normal portion = (.+)\.$/, (m, tr) => `عام مقدار = ${tr(m[1])}۔`],
+  [/^Saves (\d+)[–-](\d+) g carbs$/, (m) => `${m[1]}–${m[2]} گرام کاربوہائیڈریٹس کی بچت`],
+  [/^Swaps for (.+)$/, (m, tr) => `${tr(m[1])} کے متبادل`],
+  [/^(.+) · (.+) · (Low|Medium|High) glycemic impact$/, (m, tr) => `${tr(m[1])} · ${tr(m[2])} · گلائسیمک اثر: ${tr(m[3])}`],
+  [/^Told to Care Buddy: (.*)$/, (m, tr) => `کیئر بڈی کو بتایا: ${tr(m[1])}`],
+  [/^(\d+) × (.+)$/, (m, tr) => `${m[1]} × ${tr(m[2])}`],
+  [/^(\d+) (?:medicine|medicines)$/, (m) => `${m[1]} دوائیں`],
+  [/^Change (.+)$/, (m, tr) => `تبدیل کریں: ${tr(m[1])}`],
+  [/^Call (.+)$/, (m) => `${m[1]} کو کال کریں`],
+  [/^Message (.+)$/, (m) => `${m[1]} کو پیغام بھیجیں`],
+  [/^Question (\d+) of (\d+)$/, (m) => `سوال ${m[1]} از ${m[2]}`],
+  [/^(\d+) of (\d+)$/, (m) => `${m[1]} از ${m[2]}`],
+  [/^Step (\d+) of (\d+)$/, (m) => `مرحلہ ${m[1]} از ${m[2]}`],
+  [/^Reading (\d+) of (\d+)$/, (m) => `ریڈنگ ${m[1]} از ${m[2]}`],
+  [/^Next: (.+)$/, (m, tr) => `اگلا: ${tr(m[1])}`],
+  [/^(\d+)% in range$/, (m) => `${m[1]}% حد میں`],
+  [/^(\d+)% of doses taken\. Discuss with your doctor$/, (m) => `${m[1]}% خوراکیں لی گئیں۔ اپنے ڈاکٹر سے بات کریں`],
+  [/^(\d+) low readings?\. Discuss with your doctor$/, (m) => `${m[1]} کم ریڈنگ${+m[1] > 1 ? 'ز' : ''}۔ اپنے ڈاکٹر سے بات کریں`],
+  [/^Fasting above (.+) (mg\/dL|mmol\/L) on (\d+) of (\d+) days$/, (m) => `نہار منہ ریڈنگ ${m[3]} از ${m[4]} دن ${m[1]} ${m[2]} سے اوپر رہی`],
+  [/^Your fasting readings were above (.+) (mg\/dL|mmol\/L) on (\d+) of (\d+) days\.$/, (m) => `آپ کی نہار منہ ریڈنگز ${m[4]} میں سے ${m[3]} دن ${m[1]} ${m[2]} سے اوپر رہیں۔`],
+  [/^You took (\d+)% of scheduled doses in the last 30 days\. Discuss any pattern with your doctor\.$/, (m) => `آپ نے پچھلے 30 دنوں میں مقررہ خوراکوں میں سے ${m[1]}% لیں۔ کسی بھی رجحان کے بارے میں اپنے ڈاکٹر سے بات کریں۔`],
+  [/^(\d+) readings? (?:were|was) below (.+) (mg\/dL|mmol\/L)\. Discuss this pattern with your doctor\.$/, (m) => `${m[1]} ریڈنگ${+m[1] > 1 ? 'ز' : ''} ${m[2]} ${m[3]} سے نیچے ${+m[1] > 1 ? 'رہیں' : 'رہی'}۔ اس رجحان کے بارے میں اپنے ڈاکٹر سے بات کریں۔`],
+  [/^(\d+)% of readings were between (.+) and (.+) (mg\/dL|mmol\/L)\.$/, (m) => `${m[1]}% ریڈنگز ${m[2]} اور ${m[3]} ${m[4]} کے درمیان تھیں۔`],
+  [/^Average (.+) (mg\/dL|mmol\/L) across (\d+) readings\. Shaded band is the (.+)[–-](.+) target\.$/, (m) => `${m[3]} ریڈنگز کی اوسط ${m[1]} ${m[2]}۔ سایہ دار پٹی ${m[4]}–${m[5]} کا ہدف ہے۔`],
+  [/^▼ Low (\d+)%$/, (m) => `▼ کم ${m[1]}%`],
+  [/^● In range (\d+)%$/, (m) => `● حد میں ${m[1]}%`],
+  [/^▲ High (\d+)%$/, (m) => `▲ زیادہ ${m[1]}%`],
+  [/^(\d+) days$/, (m) => `${m[1]} دن`],
+  [/^Glucose (.+) (mg\/dL|mmol\/L), (Low|In range|High|Very high|Very low)\. (.+)\. Tap to log a reading\.$/, (m, tr) => `گلوکوز ${m[1]} ${m[2]}، ${tr(m[3])}۔ ${tr(m[4])}۔ ریڈنگ درج کرنے کے لیے ٹیپ کریں۔`],
+  [/^Reading \((.+)\)$/, (m) => `ریڈنگ (${m[1]})`],
+  [/^Why was (.+) missed\?$/, (m) => `${m[1]} کیوں رہ گئی؟`],
+  [/^Link duration: (.+)$/, (m) => `لنک کی مدت: ${m[1]}`],
+  [/^(\d+) food items? added\.$/, (m) => `${m[1]} کھانے کی چیزیں شامل کی گئیں۔`],
+  [/^Seen by (.+)$/, (m) => `دیکھنے والے: ${m[1]}`],
+  [/^Settings for (.+)$/, (m) => `${m[1]} کی سیٹنگز`],
+  [/^Stop following (.+)$/, (m) => `${m[1]} کو فالو کرنا بند کریں`],
+  [/^Tap again to stop following (.+)$/, (m) => `${m[1]} کو فالو کرنا بند کرنے کے لیے دوبارہ ٹیپ کریں`],
+  [/^Be told straight away if something is wrong with (.+)\.$/, (m) => `اگر ${m[1]} کے ساتھ کچھ غلط ہو تو فوراً اطلاع پائیں۔`],
+  [/^(.+) needs attention now$/, (m) => `${m[1]} کو ابھی توجہ چاہیے`],
+  [/^(.+) hasn't taken (.+)$/, (m) => `${m[1]} نے ${m[2]} نہیں لی`],
+  [/^No update from (.+)$/, (m) => `${m[1]} کی طرف سے کوئی اپڈیٹ نہیں`],
+  [/^(\d+) (?:thing|things) to check$/, (m) => `${m[1]} چیزیں دیکھنے کی ہیں`],
+  [/^(\d+) of (\d+) doses taken today$/, (m) => `آج ${m[2]} میں سے ${m[1]} خوراکیں لی گئیں`],
+  [/^Taken at (.+)$/, (m) => `${m[1]} پر لی گئی`],
+  [/^Was due (.+)$/, (m) => `${m[1]} پر مقررہ تھی`],
+  [/^Due (.+)$/, (m) => `${m[1]} پر مقررہ`],
+  [/^Due at (.+)\. Nothing has been recorded yet\.$/, (m) => `${m[1]} پر مقررہ تھی۔ ابھی کچھ درج نہیں ہوا۔`],
+  [/^(.+) reading$/, (m, tr) => `${tr(m[1])} ریڈنگ`],
+  // doses, bands and stat lines (screens that show numbers)
+  [/^(\d+) doses? daily$/, (m) => `روزانہ ${m[1]} خوراک${+m[1] > 1 ? 'یں' : ''}`],
+  [/^([●▲▼·]) (Low|In range|High|Very high|Very low)$/, (m, tr) => `${m[1]} ${tr(m[2])}`],
+  [/^(\d+) questions? · (.+)$/, (m, tr) => `${m[1]} سوال${+m[1] > 1 ? 'ات' : ''} · ${tr(m[2])}`],
+  [/^mean of (\d+) readings$/, (m) => `${m[1]} ریڈنگز کی اوسط`],
+  [/^over (\d+) (mg\/dL|mmol\/L)$/, (m) => `${m[1]} ${m[2]} سے اوپر`],
+  [/^under (\d+) (mg\/dL|mmol\/L)$/, (m) => `${m[1]} ${m[2]} سے کم`],
+  [/^Measured: (\d+) readings on (\d+) of (\d+) days\. Percentages and average are calculated from these readings\.$/, (m) => `ناپی گئی: ${m[3]} میں سے ${m[2]} دن کی ${m[1]} ریڈنگز۔ فیصد اور اوسط انہی ریڈنگز سے نکالے گئے ہیں۔`],
+  [/^Above (.+) (mg\/dL|mmol\/L) on (\d+) of (\d+) days$/, (m) => `${m[4]} میں سے ${m[3]} دن ${m[1]} ${m[2]} سے اوپر`],
+  [/^(\d+)% of (\d+) readings$/, (m) => `${m[2]} میں سے ${m[1]}% ریڈنگز`],
+  [/^Range (.+)[–-](.+)$/, (m) => `دائرہ ${m[1]}–${m[2]}`],
+  [/^(\d+) readings?$/, (m) => `${m[1]} ریڈنگ${+m[1] > 1 ? 'ز' : ''}`],
+  [/^After [−-] before: (.+) (mg\/dL|mmol\/L) \(calculated\)$/, (m) => `کھانے کے بعد − پہلے: ${m[1]} ${m[2]} (حساب شدہ)`],
+  [/^(\d+)[–-](\d+) d ago$/, (m) => `${m[1]}–${m[2]} دن پہلے`],
+  // screen-reader labels
+  [/^Blood pressure (\d+) over (\d+), (.+)\. Tap to log$/, (m, tr) => `بلڈ پریشر ${m[1]} بٹا ${m[2]}، ${tr(m[3])}۔ درج کرنے کے لیے ٹیپ کریں`],
+  [/^(Morning|Afternoon|Evening|Night|Bedtime|Midday) dose of (.+): (taken|not taken)$/, (m, tr) => `${tr(m[1] + ' dose')} (${m[2]}): ${m[3] === 'taken' ? 'لی گئی' : 'نہیں لی گئی'}`],
+  [/^(Morning|Afternoon|Evening|Night|Bedtime|Midday) dose reminder (off|on)$/, (m, tr) => `${tr(m[1] + ' dose')} کی یاددہانی ${m[2] === 'off' ? 'بند' : 'چالو'}`],
+  [/^(Morning|Afternoon|Evening|Night|Bedtime|Midday) dose reminder time$/, (m, tr) => `${tr(m[1] + ' dose')} کی یاددہانی کا وقت`],
+  [/^(Carbs g|Fat g|Sugar g|Sodium mg|Protein g|Fibre g|Calories) (\d+) of (\d+)$/, (m, tr) => `${tr(m[1])}: ${m[3]} میں سے ${m[2]}`],
+  [/^Day (\d+): (\d+) of (\d+) taken$/, (m) => `دن ${m[1]}: ${m[3]} میں سے ${m[2]} خوراکیں لی گئیں`],
+  [/^(.+): average (\d+) (mg\/dL|mmol\/L), (\d+) readings?$/, (m) => `${m[1]}: اوسط ${m[2]} ${m[3]}، ${m[4]} ریڈنگ${+m[4] > 1 ? 'ز' : ''}`],
+  [/^(.+): no readings$/, (m) => `${m[1]}: کوئی ریڈنگ نہیں`],
+  [/^Glucose trend, (\d+) readings in view\. Use arrow keys to step through readings\.$/, (m) => `گلوکوز کا رجحان، منظر میں ${m[1]} ریڈنگز۔ ریڈنگز میں آگے پیچھے جانے کے لیے تیر والی کیز استعمال کریں۔`],
+  [/^(\d+) taken, (\d+) missed, (\d+) not recorded of (\d+) scheduled$/, (m) => `${m[4]} مقررہ میں سے ${m[1]} لی گئیں، ${m[2]} رہ گئیں، ${m[3]} کا ریکارڈ نہیں`],
+  [/^Below (\d+) percent, in range (\d+) percent, above (\d+) percent$/, (m) => `${m[1]} فیصد حد سے نیچے، ${m[2]} فیصد حد میں، ${m[3]} فیصد حد سے اوپر`],
+  // a leading symbol (▲ ● ✓ …) in front of text we know
+  [/^([▲▼●✓✦·→←] )(.+)$/, (m, tr) => m[1] + tr(m[2])],
+];

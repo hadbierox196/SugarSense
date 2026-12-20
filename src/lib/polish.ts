@@ -183,7 +183,8 @@ export function installPolish(): () => void {
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
       sw.live = true;
     }
-    const i = TABS.indexOf(location.pathname), has = TABS[i + (dx < 0 ? 1 : -1)] !== undefined;
+    const rtl = document.documentElement.dir === 'rtl'; // in right-to-left the bottom bar is mirrored, so swiping is too
+    const i = TABS.indexOf(location.pathname), has = TABS[i + ((rtl ? dx > 0 : dx < 0) ? 1 : -1)] !== undefined;
     const a = appEl();
     if (a && !reduced()) {
       a.style.transition = 'none';
@@ -200,9 +201,11 @@ export function installPolish(): () => void {
     const a = appEl();
     if (!s.live) return;
     const t = e.changedTouches[0], dx = t.clientX - s.x, v = Math.abs(dx) / Math.max(1, performance.now() - s.t);
-    const i = TABS.indexOf(location.pathname), j = i + (dx < 0 ? 1 : -1);
+    const rtl = document.documentElement.dir === 'rtl';
+    const fwd = rtl ? dx > 0 : dx < 0;
+    const i = TABS.indexOf(location.pathname), j = i + (fwd ? 1 : -1);
     if (i >= 0 && TABS[j] && (Math.abs(dx) > 70 || v > 0.5)) {
-      blendTo(TABS[j], dx < 0 ? 1 : -1, dx * 0.3);
+      blendTo(TABS[j], fwd ? 1 : -1, dx * 0.3);
     } else springBack();
   };
   on('touchend', endSwipe, { passive: true });

@@ -1,11 +1,11 @@
 /* Analytics v2 */
 function chartHTML(){const W=320,H=190,win=range/zm,t0=Date.now()-range*DAY+pan*(range-win)*DAY,t1=t0+win*DAY,g=S.g.filter(r=>r.t>=t0&&r.t<=t1).sort((a,b)=>a.t-b.t),X=t=>26+(t-t0)/(t1-t0)*(W-34),Y=v=>H-22-(Math.min(Math.max(v,40),320)-40)/280*(H-34);
 const z=(a,b,c)=>`<rect x="26" y="${Y(b)}" width="${W-34}" height="${Y(a)-Y(b)}" fill="var(--${c})" opacity=".14"/>`;
-const tk=[0,1,2,3].map(i=>{const t=t0+(t1-t0)*i/3;return`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${new Date(t).toLocaleDateString('en',{day:'numeric',month:'short'})}</text>`}).join('');
+const tk=[0,1,2,3].map(i=>{const t=t0+(t1-t0)*i/3;return`<text x="${X(t)}" y="${H-6}" text-anchor="middle">${new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</text>`}).join('');
 return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Glucose chart, ${g.length} readings in view">${z(40,70,'lo')}${z(70,180,'ok')}${z(180,320,'hi')}<text x="4" y="${Y(55)}">▼</text><text x="4" y="${Y(125)}">●</text><text x="4" y="${Y(250)}">▲</text>${g.length?`<path d="${g.map((r,i)=>(i?'L':'M')+X(r.t).toFixed(1)+' '+Y(r.v).toFixed(1)).join('')}" fill="none" stroke="var(--sec)" stroke-width="1.5"/>`:''}${g.map(r=>`<circle data-p="${S.g.indexOf(r)}" cx="${X(r.t).toFixed(1)}" cy="${Y(r.v).toFixed(1)}" r="${g.length>50?3:5}" fill="var(--${band(r.v)[1]})" stroke="var(--bg)" stroke-width="1"/>`).join('')}${tk}</svg>`}
 function chartBind(){const up=()=>{$('#ch').innerHTML=chartHTML();$('#pn').style.display=zm>1?'block':'none'};
 $('#zi')&&($('#zi').onclick=()=>{zm=Math.min(8,zm*2);up()});$('#zo')&&($('#zo').onclick=()=>{zm=Math.max(1,zm/2);up()});$('#pn')&&($('#pn').oninput=e=>{pan=e.target.value/100;up()});
-$('#ch')&&($('#ch').onclick=e=>{const p=e.target.dataset&&e.target.dataset.p;if(p==null)return;const r=S.g[+p];$('#ro').textContent=`${mm(r.v)} ${unit()} · ${r.c} · ${new Date(r.t).toLocaleString('en',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}`})}
+$('#ch')&&($('#ch').onclick=e=>{const p=e.target.dataset&&e.target.dataset.p;if(p==null)return;const r=S.g[+p];$('#ro').textContent=`${mm(r.v)} ${unit()} · ${r.c} · ${new Date(r.t).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}`})}
 function stats(){const g=rd(range),tabs=`<div class="seg" role="group" aria-label="Time frame">${[7,30,90].map(d=>`<button class="chip" data-r="${d}" aria-pressed="${range===d}">${d}d</button>`).join('')}</div>`;
 if(!g.length)return`${tabs}<div class="card empty">${IC.plus}</div>`;
 const n=g.length,lo=g.filter(r=>r.v<70).length,hi=g.filter(r=>r.v>180).length,ir=n-lo-hi,pc=v=>Math.round(100*v/n),C=2*Math.PI*40;let off=0;

@@ -6,6 +6,13 @@
  *  - meal      -> POST /api/meal (OpenRouter, JSON schema, pre-embedded dishes)
  */
 const CONSENT_KEY = 'ss.ai.consent';
+const currentLang = () => {
+  try {
+    return localStorage.getItem('ss.lang') === 'ur' ? 'ur' : 'en';
+  } catch {
+    return 'en';
+  }
+};
 
 function toDataUrl(b: Blob): Promise<string> {
   return new Promise((res, rej) => {
@@ -29,7 +36,9 @@ class AiError extends Error {
 async function ensureConsent() {
   if (localStorage.getItem(CONSENT_KEY) !== '1') {
     const ok = window.confirm(
-      'This feature sends the details you entered (and any photo you choose) to an AI service to prepare an estimate. Continue?'
+      currentLang() === 'ur'
+        ? 'یہ سہولت آپ کی درج کردہ معلومات (اور آپ کی منتخب کردہ تصویر) تخمینہ تیار کرنے کے لیے ایک اے آئی سروس کو بھیجتی ہے۔ کیا آپ جاری رکھنا چاہتے ہیں؟'
+        : 'This feature sends the details you entered (and any photo you choose) to an AI service to prepare an estimate. Continue?'
     );
     if (!ok) throw new AiError('not_granted');
     localStorage.setItem(CONSENT_KEY, '1');
@@ -58,13 +67,13 @@ export function installClaudeShim() {
       if (name === 'sample') {
         return {
           limits: async () => ({ images: true }),
-          json: async (prompt: string, opts?: { images?: Blob[] }) => {
+          json: async (prompt: string, opts?: { images?: Blob[]; lang?: string }) => {
             await ensureConsent();
             const images = opts?.images ? await Promise.all(opts.images.map(toDataUrl)) : [];
             const res = await fetch('/api/ai', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt, images }),
+              body: JSON.stringify({ prompt, images, lang: opts?.lang === 'en' || opts?.lang === 'ur' ? opts.lang : currentLang() }),
             });
             if (!res.ok) {
               const d = String((await res.json().catch(() => ({}))).detail || '');
@@ -85,7 +94,7 @@ export function installClaudeShim() {
             const res = await fetch('/api/meal', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
+              body: JSON.stringify({ lang: currentLang(), ...payload }),
               signal: AbortSignal.timeout(55_000),
             });
             if (!res.ok) {
